@@ -11,6 +11,7 @@ export { conversations, messages };
 // Opportunities (Contracts)
 export const opportunities = pgTable("opportunities", {
   id: serial("id").primaryKey(),
+  samId: text("sam_id").unique(), // SAM.gov notice ID for deduplication
   title: text("title").notNull(),
   description: text("description").notNull(),
   agency: text("agency").notNull(),
@@ -22,6 +23,7 @@ export const opportunities = pgTable("opportunities", {
   link: text("link"), // Link to SAM.gov or original source
   active: boolean("active").default(true),
   tags: text("tags").array(), // For easier searching
+  lastSyncedAt: timestamp("last_synced_at"), // When this record was last synced
 });
 
 // Saved Opportunities (User favorites)

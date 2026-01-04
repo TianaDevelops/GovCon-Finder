@@ -6,6 +6,7 @@ import { z } from "zod";
 import { registerChatRoutes } from "./replit_integrations/chat";
 import { registerImageRoutes } from "./replit_integrations/image";
 import OpenAI from "openai";
+import { syncFromSamGov } from "./sam-sync";
 
 // Initialize OpenAI client for the summary feature
 const openai = new OpenAI({
@@ -97,6 +98,36 @@ export async function registerRoutes(
     }
   });
 
+  // --- SAM.gov Sync Route ---
+  
+  app.post("/api/sync", async (req, res) => {
+    try {
+      const result = await syncFromSamGov();
+      if (result.error) {
+        return res.status(400).json({ 
+          success: false, 
+          message: result.error,
+          synced: 0 
+        });
+      }
+      res.json({ 
+        success: true, 
+        message: `Synced ${result.synced} opportunities from SAM.gov`,
+        synced: result.synced,
+        total: result.total 
+      });
+    } catch (error) {
+      console.error("Sync error:", error);
+      res.status(500).json({ success: false, message: "Sync failed" });
+    }
+  });
+
+  // --- Check if SAM API is configured ---
+  app.get("/api/sync/status", async (req, res) => {
+    const configured = !!process.env.SAM_API_KEY;
+    res.json({ configured });
+  });
+
   // --- AI Summary Route ---
 
   app.post(api.ai.summarize.path, async (req, res) => {
@@ -143,14 +174,27 @@ export async function registerRoutes(
 async function seedDatabase() {
   const existing = await storage.getOpportunities();
   if (existing.length === 0) {
+    // Use recent dates (relative to "today" Jan 4, 2026)
+    const today = new Date();
+    const daysAgo = (n: number) => {
+      const d = new Date(today);
+      d.setDate(d.getDate() - n);
+      return d;
+    };
+    const daysFromNow = (n: number) => {
+      const d = new Date(today);
+      d.setDate(d.getDate() + n);
+      return d;
+    };
+
     const opportunities = [
       {
         title: "Enterprise IT Support Services (EITSS)",
         agency: "Department of State",
         description: "The Department of State requires comprehensive enterprise IT support services including help desk, infrastructure management, and cloud migration support for 50+ locations worldwide. This is a critical infrastructure project to modernize diplomatic communications.",
-        postedDate: new Date("2024-01-15"),
-        responseDeadline: new Date("2024-03-01"),
-        solicitationNumber: "19AQMM24R0001",
+        postedDate: daysAgo(5),
+        responseDeadline: daysFromNow(30),
+        solicitationNumber: "19AQMM26R0001",
         naicsCode: "541513",
         setAside: "Unrestricted",
         active: true,
@@ -160,9 +204,9 @@ async function seedDatabase() {
         title: "AI-Powered Data Analytics Platform",
         agency: "Department of Defense (DoD)",
         description: "Development and deployment of an AI/ML platform to analyze logistics data in real-time. The solution must integrate with existing legacy systems and provide predictive maintenance capabilities for vehicle fleets. Requires Top Secret clearance for key personnel.",
-        postedDate: new Date("2024-02-01"),
-        responseDeadline: new Date("2024-03-15"),
-        solicitationNumber: "W911QY-24-R-0012",
+        postedDate: daysAgo(3),
+        responseDeadline: daysFromNow(45),
+        solicitationNumber: "W911QY-26-R-0012",
         naicsCode: "541512",
         setAside: "Small Business",
         active: true,
@@ -172,9 +216,9 @@ async function seedDatabase() {
         title: "Cybersecurity Compliance & Auditing Services",
         agency: "Department of Homeland Security (DHS)",
         description: "Services to conduct annual FISMA audits and penetration testing for agency web applications. Contractor will provide detailed vulnerability reports and remediation recommendations. Must be FedRAMP certified.",
-        postedDate: new Date("2024-02-10"),
-        responseDeadline: new Date("2024-03-20"),
-        solicitationNumber: "70FA4024Q00005",
+        postedDate: daysAgo(7),
+        responseDeadline: daysFromNow(21),
+        solicitationNumber: "70FA4026Q00005",
         naicsCode: "541519",
         setAside: "8(a) Sole Source",
         active: true,
@@ -184,9 +228,9 @@ async function seedDatabase() {
         title: "Modern Web Application Development",
         agency: "General Services Administration (GSA)",
         description: "Agile development services to rebuild the agency's public-facing portal using modern JavaScript frameworks (React/Node.js). The project focuses on improving accessibility (Section 508) and mobile responsiveness.",
-        postedDate: new Date("2024-02-15"),
-        responseDeadline: new Date("2024-04-01"),
-        solicitationNumber: "47QTCK24Q0002",
+        postedDate: daysAgo(2),
+        responseDeadline: daysFromNow(60),
+        solicitationNumber: "47QTCK26Q0002",
         naicsCode: "541511",
         setAside: "Women-Owned Small Business",
         active: true,
@@ -196,9 +240,9 @@ async function seedDatabase() {
         title: "Digital Training Content Creation",
         agency: "Department of Education",
         description: "Creation of interactive digital training modules for federal grant recipients. Includes video production, graphic design, and LMS integration services.",
-        postedDate: new Date("2024-02-20"),
-        responseDeadline: new Date("2024-03-25"),
-        solicitationNumber: "91990024R0008",
+        postedDate: daysAgo(1),
+        responseDeadline: daysFromNow(14),
+        solicitationNumber: "91990026R0008",
         naicsCode: "611420",
         setAside: "Service-Disabled Veteran-Owned",
         active: true,
@@ -209,6 +253,6 @@ async function seedDatabase() {
     for (const opp of opportunities) {
       await storage.createOpportunity(opp);
     }
-    console.log("Seeded database with opportunities");
+    console.log("Seeded database with sample opportunities");
   }
 }
