@@ -1,10 +1,14 @@
 import {
   opportunities,
   savedOpportunities,
+  onboardingSteps,
+  userSubscriptions,
   type InsertOpportunity,
   type InsertSavedOpportunity,
   type Opportunity,
   type SavedOpportunity,
+  type OnboardingStep,
+  type UserSubscription,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, ilike, or, and, desc } from "drizzle-orm";
@@ -19,6 +23,14 @@ export interface IStorage {
   getSavedOpportunities(): Promise<(SavedOpportunity & { opportunity: Opportunity })[]>;
   saveOpportunity(saved: InsertSavedOpportunity): Promise<SavedOpportunity>;
   deleteSavedOpportunity(id: number): Promise<void>;
+
+  // Onboarding Steps
+  getOnboardingSteps(userId: string): Promise<OnboardingStep[]>;
+  updateOnboardingStep(userId: string, stepKey: string, completed: boolean, notes?: string): Promise<OnboardingStep>;
+
+  // User Subscriptions
+  getUserSubscription(userId: string): Promise<UserSubscription | undefined>;
+  upsertUserSubscription(userId: string, data: Partial<UserSubscription>): Promise<UserSubscription>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -82,6 +94,69 @@ export class DatabaseStorage implements IStorage {
 
   async deleteSavedOpportunity(id: number): Promise<void> {
     await db.delete(savedOpportunities).where(eq(savedOpportunities.id, id));
+  }
+
+  // Onboarding Steps
+  async getOnboardingSteps(userId: string): Promise<OnboardingStep[]> {
+    return await db.select().from(onboardingSteps).where(eq(onboardingSteps.userId, userId));
+  }
+
+  async updateOnboardingStep(userId: string, stepKey: string, completed: boolean, notes?: string): Promise<OnboardingStep> {
+    // Check if step exists
+    const [existing] = await db
+      .select()
+      .from(onboardingSteps)
+      .where(and(eq(onboardingSteps.userId, userId), eq(onboardingSteps.stepKey, stepKey)));
+
+    if (existing) {
+      const [updated] = await db
+        .update(onboardingSteps)
+        .set({
+          completed,
+          completedAt: completed ? new Date() : null,
+          notes: notes ?? existing.notes,
+        })
+        .where(eq(onboardingSteps.id, existing.id))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await db
+        .insert(onboardingSteps)
+        .values({
+          userId,
+          stepKey,
+          completed,
+          completedAt: completed ? new Date() : null,
+          notes,
+        })
+        .returning();
+      return created;
+    }
+  }
+
+  // User Subscriptions
+  async getUserSubscription(userId: string): Promise<UserSubscription | undefined> {
+    const [sub] = await db.select().from(userSubscriptions).where(eq(userSubscriptions.userId, userId));
+    return sub;
+  }
+
+  async upsertUserSubscription(userId: string, data: Partial<UserSubscription>): Promise<UserSubscription> {
+    const [existing] = await db.select().from(userSubscriptions).where(eq(userSubscriptions.userId, userId));
+
+    if (existing) {
+      const [updated] = await db
+        .update(userSubscriptions)
+        .set(data)
+        .where(eq(userSubscriptions.userId, userId))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await db
+        .insert(userSubscriptions)
+        .values({ userId, ...data })
+        .returning();
+      return created;
+    }
   }
 }
 

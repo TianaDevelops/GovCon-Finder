@@ -1,10 +1,12 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { api, errorSchemas } from "@shared/routes";
+import { api, errorSchemas, onboardingApi } from "@shared/routes";
+import { ONBOARDING_STEPS } from "@shared/schema";
 import { z } from "zod";
 import { registerChatRoutes } from "./replit_integrations/chat";
 import { registerImageRoutes } from "./replit_integrations/image";
+import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 import OpenAI from "openai";
 import { syncFromSamGov } from "./sam-sync";
 
@@ -18,6 +20,10 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  // Setup authentication FIRST (before other routes)
+  await setupAuth(app);
+  registerAuthRoutes(app);
+
   // Register integration routes
   registerChatRoutes(app);
   registerImageRoutes(app);
@@ -162,6 +168,75 @@ export async function registerRoutes(
     } catch (error) {
       console.error("AI Summary Error:", error);
       res.status(500).json({ message: "Failed to generate summary" });
+    }
+  });
+
+  // --- Onboarding Routes (Premium Feature) ---
+
+  app.get(onboardingApi.getSubscription.path, isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const subscription = await storage.getUserSubscription(userId);
+      const tier = subscription?.tier || "free";
+      res.json({ tier, isPremium: tier === "premium" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get subscription" });
+    }
+  });
+
+  app.get(onboardingApi.getSteps.path, isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      // Check if user is premium
+      const subscription = await storage.getUserSubscription(userId);
+      if (subscription?.tier !== "premium") {
+        return res.status(403).json({ message: "Premium subscription required" });
+      }
+
+      // Get user's completed steps
+      const userSteps = await storage.getOnboardingSteps(userId);
+      const userStepsMap = new Map(userSteps.map(s => [s.stepKey, s]));
+
+      // Merge with predefined steps
+      const steps = ONBOARDING_STEPS.map(step => {
+        const userStep = userStepsMap.get(step.key);
+        return {
+          ...step,
+          completed: userStep?.completed ?? false,
+          completedAt: userStep?.completedAt?.toISOString() ?? null,
+          notes: userStep?.notes ?? null,
+        };
+      });
+
+      const completedCount = steps.filter(s => s.completed).length;
+
+      res.json({
+        steps,
+        completedCount,
+        totalCount: steps.length,
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get onboarding steps" });
+    }
+  });
+
+  app.post("/api/onboarding/:stepKey", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { stepKey } = req.params;
+      const { completed, notes } = req.body;
+
+      // Check if user is premium
+      const subscription = await storage.getUserSubscription(userId);
+      if (subscription?.tier !== "premium") {
+        return res.status(403).json({ message: "Premium subscription required" });
+      }
+
+      await storage.updateOnboardingStep(userId, stepKey, completed, notes);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update step" });
     }
   });
 

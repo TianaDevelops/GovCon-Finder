@@ -1,6 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
-import { Search, Bookmark, Building2, ShieldCheck, FileText } from "lucide-react";
+import { Search, Bookmark, Building2, ShieldCheck, FileText, ClipboardList, Crown } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 
 export function Sidebar() {
   const [location] = useLocation();
@@ -8,6 +9,7 @@ export function Sidebar() {
   const navItems = [
     { label: "Search", icon: Search, href: "/" },
     { label: "Saved Contracts", icon: Bookmark, href: "/saved" },
+    { label: "Onboarding", icon: ClipboardList, href: "/onboarding", premium: true },
   ];
 
   return (
@@ -33,9 +35,12 @@ export function Sidebar() {
               isActive 
                 ? "bg-primary text-primary-foreground shadow-md shadow-primary/10" 
                 : "text-muted-foreground hover:bg-muted hover:text-foreground"
-            )}>
+            )} data-testid={`nav-${item.href.replace('/', '') || 'home'}`}>
               <item.icon className={cn("w-5 h-5", isActive ? "text-primary-foreground" : "text-muted-foreground group-hover:text-foreground")} />
-              <span className="font-medium">{item.label}</span>
+              <span className="font-medium flex-1">{item.label}</span>
+              {item.premium && (
+                <Crown className={cn("w-4 h-4", isActive ? "text-yellow-300" : "text-yellow-500")} />
+              )}
             </Link>
           );
         })}
@@ -66,11 +71,14 @@ export function MobileHeader() {
         <span className="font-serif font-bold text-lg text-primary">GovScout</span>
       </div>
       <div className="flex gap-2">
-        <Link href="/" className="p-2 text-muted-foreground hover:text-primary">
+        <Link href="/" className="p-2 text-muted-foreground hover:text-primary" data-testid="mobile-nav-home">
           <Search className="w-6 h-6" />
         </Link>
-        <Link href="/saved" className="p-2 text-muted-foreground hover:text-primary">
+        <Link href="/saved" className="p-2 text-muted-foreground hover:text-primary" data-testid="mobile-nav-saved">
           <Bookmark className="w-6 h-6" />
+        </Link>
+        <Link href="/onboarding" className="p-2 text-muted-foreground hover:text-primary" data-testid="mobile-nav-onboarding">
+          <ClipboardList className="w-6 h-6" />
         </Link>
       </div>
     </div>

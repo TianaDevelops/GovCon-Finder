@@ -7,6 +7,7 @@ import NotFound from "@/pages/not-found";
 import Home from "@/pages/Home";
 import OpportunityDetail from "@/pages/OpportunityDetail";
 import Saved from "@/pages/Saved";
+import Onboarding from "@/pages/Onboarding";
 
 function Router() {
   return (
@@ -19,6 +20,7 @@ function Router() {
             <Route path="/" component={Home} />
             <Route path="/opportunity/:id" component={OpportunityDetail} />
             <Route path="/saved" component={Saved} />
+            <Route path="/onboarding" component={Onboarding} />
             <Route component={NotFound} />
           </Switch>
         </main>

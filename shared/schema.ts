@@ -1,10 +1,12 @@
-import { pgTable, text, serial, integer, boolean, timestamp, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, jsonb, varchar } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 // Import chat models to export them from here
 import { conversations, messages } from "./models/chat";
 export { conversations, messages };
+// Import auth models
+export * from "./models/auth";
 
 // === TABLE DEFINITIONS ===
 
@@ -79,3 +81,84 @@ export interface OpportunityQueryParams {
   agency?: string;
   naics?: string;
 }
+
+// === ONBOARDING CHECKLIST (Premium Feature) ===
+
+export const onboardingSteps = pgTable("onboarding_steps", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull(),
+  stepKey: text("step_key").notNull(), // e.g., "sam_registration", "uei_number"
+  completed: boolean("completed").default(false),
+  completedAt: timestamp("completed_at"),
+  notes: text("notes"),
+});
+
+export const insertOnboardingStepSchema = createInsertSchema(onboardingSteps).omit({ id: true });
+
+export type OnboardingStep = typeof onboardingSteps.$inferSelect;
+export type InsertOnboardingStep = z.infer<typeof insertOnboardingStepSchema>;
+
+// User subscription status
+export const userSubscriptions = pgTable("user_subscriptions", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().unique(),
+  tier: text("tier").default("free"), // "free" or "premium"
+  stripeCustomerId: text("stripe_customer_id"),
+  stripeSubscriptionId: text("stripe_subscription_id"),
+  createdAt: timestamp("created_at").defaultNow(),
+  expiresAt: timestamp("expires_at"),
+});
+
+export type UserSubscription = typeof userSubscriptions.$inferSelect;
+
+// Predefined onboarding steps
+export const ONBOARDING_STEPS = [
+  {
+    key: "sam_account",
+    title: "Create SAM.gov Account",
+    description: "Register for a free account at SAM.gov - the official government contracting portal.",
+    link: "https://sam.gov",
+    order: 1,
+  },
+  {
+    key: "uei_number",
+    title: "Get Your UEI Number",
+    description: "Obtain your Unique Entity Identifier (UEI) - this replaced DUNS numbers in 2022.",
+    link: "https://sam.gov/content/entity-registration",
+    order: 2,
+  },
+  {
+    key: "entity_registration",
+    title: "Complete Entity Registration",
+    description: "Register your business entity in SAM.gov. This can take 7-10 business days to process.",
+    link: "https://sam.gov/content/entity-registration",
+    order: 3,
+  },
+  {
+    key: "naics_codes",
+    title: "Select Your NAICS Codes",
+    description: "Choose the industry codes that describe your business services. You can select multiple.",
+    link: "https://www.census.gov/naics/",
+    order: 4,
+  },
+  {
+    key: "capability_statement",
+    title: "Create Capability Statement",
+    description: "Prepare a 1-2 page document highlighting your company's qualifications, past performance, and differentiators.",
+    order: 5,
+  },
+  {
+    key: "small_business",
+    title: "Small Business Certification (Optional)",
+    description: "If eligible, apply for SBA certifications (8(a), HUBZone, WOSB, SDVOSB) for set-aside contracts.",
+    link: "https://www.sba.gov/federal-contracting/contracting-assistance-programs",
+    order: 6,
+  },
+  {
+    key: "gsa_schedule",
+    title: "Consider GSA Schedule (Optional)",
+    description: "Apply for a GSA Schedule contract for streamlined federal purchasing (best for established businesses).",
+    link: "https://www.gsa.gov/buy-through-us/purchasing-programs/gsa-multiple-award-schedule",
+    order: 7,
+  },
+] as const;

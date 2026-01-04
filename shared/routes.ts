@@ -112,6 +112,58 @@ export function buildUrl(path: string, params?: Record<string, string | number>)
 }
 
 // ============================================
+// ONBOARDING API (Premium Feature)
+// ============================================
+export const onboardingApi = {
+  getSteps: {
+    method: 'GET' as const,
+    path: '/api/onboarding',
+    responses: {
+      200: z.object({
+        steps: z.array(z.object({
+          key: z.string(),
+          title: z.string(),
+          description: z.string(),
+          link: z.string().optional(),
+          order: z.number(),
+          completed: z.boolean(),
+          completedAt: z.string().nullable().optional(),
+          notes: z.string().nullable().optional(),
+        })),
+        completedCount: z.number(),
+        totalCount: z.number(),
+      }),
+      401: errorSchemas.notFound,
+      403: z.object({ message: z.string() }), // Not premium
+    },
+  },
+  updateStep: {
+    method: 'POST' as const,
+    path: '/api/onboarding/:stepKey',
+    input: z.object({
+      completed: z.boolean(),
+      notes: z.string().optional(),
+    }),
+    responses: {
+      200: z.object({ success: z.boolean() }),
+      401: errorSchemas.notFound,
+      403: z.object({ message: z.string() }),
+    },
+  },
+  getSubscription: {
+    method: 'GET' as const,
+    path: '/api/subscription',
+    responses: {
+      200: z.object({
+        tier: z.string(),
+        isPremium: z.boolean(),
+      }),
+      401: errorSchemas.notFound,
+    },
+  },
+};
+
+// ============================================
 // TYPE HELPERS
 // ============================================
 export type OpportunityInput = z.infer<typeof api.opportunities.create.input>;
