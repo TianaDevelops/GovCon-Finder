@@ -7,6 +7,9 @@ import { z } from "zod";
 import { registerChatRoutes } from "./replit_integrations/chat";
 import { registerImageRoutes } from "./replit_integrations/image";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
+import { stripeService } from "./stripeService";
+import { db } from "./db";
+import { sql } from "drizzle-orm";
 import OpenAI from "openai";
 import { syncFromSamGov } from "./sam-sync";
 
@@ -175,18 +178,25 @@ export async function registerRoutes(
 
   app.get(onboardingApi.getSubscription.path, isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
       const subscription = await storage.getUserSubscription(userId);
       const tier = subscription?.tier || "free";
       res.json({ tier, isPremium: tier === "premium" });
     } catch (error) {
+      console.error("Error getting subscription:", error);
       res.status(500).json({ message: "Failed to get subscription" });
     }
   });
 
   app.get(onboardingApi.getSteps.path, isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
       
       // Check if user is premium
       const subscription = await storage.getUserSubscription(userId);
@@ -198,7 +208,7 @@ export async function registerRoutes(
       const userSteps = await storage.getOnboardingSteps(userId);
       const userStepsMap = new Map(userSteps.map(s => [s.stepKey, s]));
 
-      // Merge with predefined steps
+      // Merge with predefined steps (all steps are always returned, user progress is overlaid)
       const steps = ONBOARDING_STEPS.map(step => {
         const userStep = userStepsMap.get(step.key);
         return {
@@ -217,6 +227,7 @@ export async function registerRoutes(
         totalCount: steps.length,
       });
     } catch (error) {
+      console.error("Error getting onboarding steps:", error);
       res.status(500).json({ message: "Failed to get onboarding steps" });
     }
   });
@@ -237,6 +248,92 @@ export async function registerRoutes(
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ message: "Failed to update step" });
+    }
+  });
+
+  // --- Stripe Checkout Routes ---
+
+  // Get available products/prices (public endpoint for pricing page)
+  app.get("/api/products", async (req, res) => {
+    try {
+      const result = await db.execute(sql`
+        SELECT 
+          p.id as product_id,
+          p.name as product_name,
+          p.description as product_description,
+          pr.id as price_id,
+          pr.unit_amount,
+          pr.currency,
+          pr.recurring
+        FROM stripe.products p
+        JOIN stripe.prices pr ON pr.product = p.id
+        WHERE p.active = true AND pr.active = true
+        ORDER BY pr.unit_amount
+      `);
+      res.json({ products: result.rows || [] });
+    } catch (error) {
+      // If stripe schema doesn't exist yet, return empty products
+      console.log("Products not available yet:", error);
+      res.json({ products: [] });
+    }
+  });
+
+  // Create checkout session
+  app.post("/api/checkout", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const userEmail = req.user.claims.email;
+      const { priceId } = req.body;
+
+      if (!priceId) {
+        return res.status(400).json({ message: "Price ID is required" });
+      }
+
+      // Get or create stripe customer
+      let subscription = await storage.getUserSubscription(userId);
+      let customerId = subscription?.stripeCustomerId;
+
+      if (!customerId) {
+        const customer = await stripeService.createCustomer(userEmail || `user-${userId}@govscout.app`, userId);
+        await storage.upsertUserSubscription(userId, { stripeCustomerId: customer.id });
+        customerId = customer.id;
+      }
+
+      // Create checkout session
+      const baseUrl = `https://${process.env.REPLIT_DOMAINS?.split(',')[0]}`;
+      const session = await stripeService.createCheckoutSession(
+        customerId,
+        priceId,
+        `${baseUrl}/onboarding?success=true`,
+        `${baseUrl}/onboarding?canceled=true`
+      );
+
+      res.json({ url: session.url });
+    } catch (error) {
+      console.error("Checkout error:", error);
+      res.status(500).json({ message: "Failed to create checkout session" });
+    }
+  });
+
+  // Handle subscription webhook updates (called from stripe webhook)
+  app.post("/api/subscription/update", async (req: any, res) => {
+    try {
+      const { userId, subscriptionId, status } = req.body;
+      
+      if (status === 'active') {
+        await storage.upsertUserSubscription(userId, {
+          tier: 'premium',
+          stripeSubscriptionId: subscriptionId,
+        });
+      } else if (status === 'canceled' || status === 'unpaid') {
+        await storage.upsertUserSubscription(userId, {
+          tier: 'free',
+        });
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update subscription" });
     }
   });
 
