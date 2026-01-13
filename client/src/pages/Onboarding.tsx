@@ -145,15 +145,55 @@ export default function Onboarding() {
   if (!isAuthenticated) {
     return (
       <div className="p-6 max-w-4xl mx-auto">
+        <div className="text-center mb-8">
+          <Crown className="mx-auto h-12 w-12 text-yellow-500 mb-4" />
+          <h1 className="text-2xl font-bold mb-2">GovScout Premium Onboarding</h1>
+          <p className="text-muted-foreground">
+            Get step-by-step guidance to start winning government contracts.
+          </p>
+        </div>
+
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>What's Included</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="space-y-3">
+              <li className="flex items-center gap-2">
+                <Check className="h-4 w-4 text-green-600" />
+                <span>Step-by-step SAM.gov registration walkthrough</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <Check className="h-4 w-4 text-green-600" />
+                <span>UEI number acquisition guidance</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <Check className="h-4 w-4 text-green-600" />
+                <span>NAICS code selection help</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <Check className="h-4 w-4 text-green-600" />
+                <span>Capability statement templates</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <Check className="h-4 w-4 text-green-600" />
+                <span>Small business certification paths</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <Check className="h-4 w-4 text-green-600" />
+                <span>AI-powered contract summaries</span>
+              </li>
+            </ul>
+          </CardContent>
+        </Card>
+
         <Card>
           <CardContent className="pt-6 text-center">
-            <Lock className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-            <h2 className="text-xl font-semibold mb-2">Sign In Required</h2>
             <p className="text-muted-foreground mb-4">
-              Please sign in to access the onboarding checklist.
+              Sign in to get started with premium features.
             </p>
             <Button asChild data-testid="button-login">
-              <a href="/api/login">Sign In</a>
+              <a href="/api/login">Sign In to Continue</a>
             </Button>
           </CardContent>
         </Card>
