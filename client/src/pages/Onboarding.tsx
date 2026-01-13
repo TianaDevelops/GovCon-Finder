@@ -126,11 +126,7 @@ export default function Onboarding() {
 
   const checkoutMutation = useMutation({
     mutationFn: async (priceId: string) => {
-      const res = await apiRequest("/api/checkout", {
-        method: "POST",
-        body: JSON.stringify({ priceId }),
-        headers: { "Content-Type": "application/json" },
-      });
+      const res = await apiRequest("POST", "/api/checkout", { priceId });
       return res.json();
     },
     onSuccess: (data) => {
@@ -149,11 +145,7 @@ export default function Onboarding() {
 
   const toggleStepMutation = useMutation({
     mutationFn: async ({ stepKey, completed }: { stepKey: string; completed: boolean }) => {
-      return apiRequest(`/api/onboarding/${stepKey}`, {
-        method: "POST",
-        body: JSON.stringify({ completed }),
-        headers: { "Content-Type": "application/json" },
-      });
+      return apiRequest("POST", `/api/onboarding/${stepKey}`, { completed });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/onboarding"] });
