@@ -5,6 +5,7 @@ import { createServer } from "http";
 import { runMigrations } from 'stripe-replit-sync';
 import { getStripeSync } from './stripeClient';
 import { WebhookHandlers } from './webhookHandlers';
+import { startSyncSchedule } from './sam-sync';
 
 const app = express();
 const httpServer = createServer(app);
@@ -163,6 +164,9 @@ app.use((req, res, next) => {
     },
     () => {
       log(`serving on port ${port}`);
+      
+      // Start SAM.gov sync schedule (runs twice daily)
+      startSyncSchedule();
     },
   );
 })();

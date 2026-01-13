@@ -11,13 +11,14 @@ import {
   type UserSubscription,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, ilike, or, and, desc } from "drizzle-orm";
+import { eq, ilike, or, and, desc, count } from "drizzle-orm";
 
 export interface IStorage {
   // Opportunities
   getOpportunities(filters?: { search?: string; agency?: string; naics?: string }): Promise<Opportunity[]>;
   getOpportunity(id: number): Promise<Opportunity | undefined>;
   createOpportunity(opportunity: InsertOpportunity): Promise<Opportunity>;
+  getOpportunitiesCount(): Promise<number>;
 
   // Saved Opportunities
   getSavedOpportunities(): Promise<(SavedOpportunity & { opportunity: Opportunity })[]>;
@@ -69,6 +70,11 @@ export class DatabaseStorage implements IStorage {
   async createOpportunity(insertOpportunity: InsertOpportunity): Promise<Opportunity> {
     const [opp] = await db.insert(opportunities).values(insertOpportunity).returning();
     return opp;
+  }
+
+  async getOpportunitiesCount(): Promise<number> {
+    const [result] = await db.select({ count: count() }).from(opportunities);
+    return result?.count || 0;
   }
 
   async getSavedOpportunities(): Promise<(SavedOpportunity & { opportunity: Opportunity })[]> {

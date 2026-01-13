@@ -56,6 +56,12 @@ Preferred communication style: Simple, everyday language.
 ### External Data Sync
 - **SAM.gov API**: Syncs federal contract opportunities from SAM.gov public API
 - **Implementation**: `server/sam-sync.ts` handles fetching and upserting opportunities
+- **Schedule**: Automatic sync runs twice daily (every 12 hours) on server startup
+- **Pagination**: Syncs all opportunities from the last 90 days, paginating through results
+- **Rate Limits**: Non-federal API keys have 10 requests/day limit; app caches data locally so clients query the database (not SAM.gov directly)
+- **Admin Endpoints**: 
+  - `GET /api/admin/sync-status` - Check last sync time and opportunity count
+  - `POST /api/admin/sync` - Manually trigger a sync (authenticated users only)
 
 ## External Dependencies
 

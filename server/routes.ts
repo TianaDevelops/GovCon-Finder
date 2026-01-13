@@ -12,7 +12,7 @@ import { stripeService } from "./stripeService";
 import { db } from "./db";
 import { sql } from "drizzle-orm";
 import OpenAI from "openai";
-import { syncFromSamGov } from "./sam-sync";
+import { syncFromSamGov, getLastSyncTime } from "./sam-sync";
 
 // Initialize OpenAI client for the summary feature
 const openai = new OpenAI({
@@ -31,6 +31,30 @@ export async function registerRoutes(
   // Register integration routes
   registerChatRoutes(app);
   registerImageRoutes(app);
+
+  // --- Admin/Sync Routes ---
+  
+  app.get("/api/admin/sync-status", async (req, res) => {
+    const lastSync = getLastSyncTime();
+    const count = await storage.getOpportunitiesCount();
+    res.json({
+      lastSyncTime: lastSync?.toISOString() || null,
+      opportunitiesCount: count,
+      nextSyncIn: lastSync 
+        ? Math.max(0, 12 * 60 * 60 * 1000 - (Date.now() - lastSync.getTime())) / 1000 / 60 + " minutes"
+        : "Starting soon...",
+    });
+  });
+
+  app.post("/api/admin/sync", isAuthenticated, async (req: any, res) => {
+    try {
+      console.log("Manual sync triggered by user:", req.user?.claims?.sub);
+      const result = await syncFromSamGov();
+      res.json(result);
+    } catch (error) {
+      res.status(500).json({ error: String(error) });
+    }
+  });
 
   // --- Opportunities Routes ---
 
