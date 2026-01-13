@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { api, errorSchemas, onboardingApi } from "@shared/routes";
 import { ONBOARDING_STEPS } from "@shared/schema";
+import { ONBOARDING_PREREQS, STEP_POINTS, MILESTONES } from "@shared/constants";
 import { z } from "zod";
 import { registerChatRoutes } from "./replit_integrations/chat";
 import { registerImageRoutes } from "./replit_integrations/image";
@@ -174,7 +175,35 @@ export async function registerRoutes(
     }
   });
 
-  // --- Onboarding Routes (Premium Feature) ---
+  // --- Onboarding Routes ---
+
+  // Download prerequisites template as text file
+  app.get("/api/onboarding/template", (req, res) => {
+    let content = "==================================================\n";
+    content += "   GOVSCOUT - CONTRACT READINESS PREP WORKSHEET\n";
+    content += "==================================================\n\n";
+    content += "Complete this worksheet before starting your SAM.gov registration.\n";
+    content += "Having this information ready will make the process much faster!\n\n";
+    content += "--------------------------------------------------\n\n";
+
+    ONBOARDING_PREREQS.forEach((prereq, index) => {
+      content += `${index + 1}. ${prereq.item}\n`;
+      content += `   (${prereq.example})\n`;
+      content += `   Your Answer: ________________________________________\n\n`;
+    });
+
+    content += "--------------------------------------------------\n";
+    content += "TIPS:\n";
+    content += "- Keep this document secure - it contains sensitive info\n";
+    content += "- Double-check your EIN with IRS records\n";
+    content += "- Look up NAICS codes at census.gov/naics\n";
+    content += "--------------------------------------------------\n";
+    content += "Ready to start? Visit SAM.gov to begin registration!\n";
+
+    res.setHeader("Content-Type", "text/plain");
+    res.setHeader("Content-Disposition", "attachment; filename=GovScout-Prep-Worksheet.txt");
+    res.send(content);
+  });
 
   app.get(onboardingApi.getSubscription.path, isAuthenticated, async (req: any, res) => {
     try {
@@ -218,10 +247,27 @@ export async function registerRoutes(
 
       const completedCount = steps.filter(s => s.completed).length;
 
+      // Calculate points
+      const totalPoints = steps
+        .filter(s => s.completed)
+        .reduce((sum, s) => sum + (STEP_POINTS[s.key] || 0), 0);
+
+      // Calculate current milestone
+      const currentMilestone = [...MILESTONES]
+        .reverse()
+        .find(m => totalPoints >= m.points);
+
+      // Calculate next milestone
+      const nextMilestone = MILESTONES.find(m => totalPoints < m.points);
+
       res.json({
         steps,
         completedCount,
         totalCount: steps.length,
+        totalPoints,
+        currentMilestone: currentMilestone || null,
+        nextMilestone: nextMilestone || null,
+        allMilestones: MILESTONES,
       });
     } catch (error) {
       console.error("Error getting onboarding steps:", error);

@@ -114,6 +114,12 @@ export function buildUrl(path: string, params?: Record<string, string | number>)
 // ============================================
 // ONBOARDING API (Premium Feature)
 // ============================================
+const milestoneSchema = z.object({
+  points: z.number(),
+  title: z.string(),
+  description: z.string(),
+});
+
 export const onboardingApi = {
   getSteps: {
     method: 'GET' as const,
@@ -132,6 +138,10 @@ export const onboardingApi = {
         })),
         completedCount: z.number(),
         totalCount: z.number(),
+        totalPoints: z.number(),
+        currentMilestone: milestoneSchema.nullable(),
+        nextMilestone: milestoneSchema.nullable(),
+        allMilestones: z.array(milestoneSchema),
       }),
       401: errorSchemas.notFound,
       403: z.object({ message: z.string() }), // Not premium

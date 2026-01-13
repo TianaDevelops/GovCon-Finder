@@ -7,10 +7,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { ExternalLink, Lock, Check, Circle, Crown, Loader2 } from "lucide-react";
+import { ExternalLink, Lock, Check, Circle, Crown, Loader2, Download, Star, Trophy, Sparkles } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { useEffect } from "react";
+import { useEffect, useRef, useCallback } from "react";
 import { useSearch } from "wouter";
+import confetti from "canvas-confetti";
+import { STEP_POINTS } from "@shared/constants";
 
 interface OnboardingStep {
   key: string;
@@ -23,10 +25,20 @@ interface OnboardingStep {
   notes: string | null;
 }
 
+interface Milestone {
+  points: number;
+  title: string;
+  description: string;
+}
+
 interface OnboardingResponse {
   steps: OnboardingStep[];
   completedCount: number;
   totalCount: number;
+  totalPoints: number;
+  currentMilestone: Milestone | null;
+  nextMilestone: Milestone | null;
+  allMilestones: Milestone[];
 }
 
 interface SubscriptionResponse {
@@ -49,6 +61,16 @@ export default function Onboarding() {
   const { toast } = useToast();
   const search = useSearch();
   const params = new URLSearchParams(search);
+  const previousPointsRef = useRef<number | null>(null);
+
+  const fireConfetti = useCallback(() => {
+    confetti({
+      particleCount: 100,
+      spread: 70,
+      origin: { y: 0.6 },
+      colors: ["#22c55e", "#3b82f6", "#f59e0b", "#8b5cf6"],
+    });
+  }, []);
 
   // Handle success/cancel from Stripe checkout
   useEffect(() => {
@@ -79,6 +101,23 @@ export default function Onboarding() {
     queryKey: ["/api/onboarding"],
     enabled: isAuthenticated, // Paywall removed - fetch for all authenticated users
   });
+
+  // Fire confetti when points increase (step completed)
+  useEffect(() => {
+    if (onboardingData?.totalPoints !== undefined) {
+      if (previousPointsRef.current !== null && onboardingData.totalPoints > previousPointsRef.current) {
+        fireConfetti();
+        const pointsEarned = onboardingData.totalPoints - previousPointsRef.current;
+        toast({
+          title: `+${pointsEarned} Points!`,
+          description: onboardingData.currentMilestone 
+            ? `${onboardingData.currentMilestone.title}: ${onboardingData.currentMilestone.description}`
+            : "Keep going!",
+        });
+      }
+      previousPointsRef.current = onboardingData.totalPoints;
+    }
+  }, [onboardingData?.totalPoints, fireConfetti, toast, onboardingData?.currentMilestone]);
 
   const { data: productsData } = useQuery<{ products: ProductPrice[] }>({
     queryKey: ["/api/products"],
@@ -222,15 +261,63 @@ export default function Onboarding() {
     ? (onboardingData.completedCount / onboardingData.totalCount) * 100
     : 0;
 
+  const nextMilestoneProgress = onboardingData?.nextMilestone
+    ? ((onboardingData.totalPoints) / onboardingData.nextMilestone.points) * 100
+    : 100;
+
   return (
     <div className="p-6 max-w-4xl mx-auto">
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-foreground mb-2" data-testid="text-page-title">
-          Contract Readiness Checklist
-        </h1>
-        <p className="text-muted-foreground mb-4">
-          Complete these steps to prepare your business for federal contracting.
-        </p>
+        <div className="flex items-start justify-between gap-4 flex-wrap mb-4">
+          <div>
+            <h1 className="text-2xl font-bold text-foreground mb-2" data-testid="text-page-title">
+              Contract Readiness Checklist
+            </h1>
+            <p className="text-muted-foreground">
+              Complete these steps to prepare your business for federal contracting.
+            </p>
+          </div>
+          <Button 
+            variant="outline" 
+            onClick={() => window.open("/api/onboarding/template", "_blank")}
+            data-testid="button-download-template"
+          >
+            <Download className="h-4 w-4 mr-2" />
+            Download Prep Worksheet
+          </Button>
+        </div>
+
+        <Card className="mb-6 bg-gradient-to-r from-purple-500/10 to-blue-500/10 border-purple-200 dark:border-purple-800">
+          <CardContent className="pt-4">
+            <div className="flex items-center justify-between gap-4 flex-wrap">
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-full bg-yellow-100 dark:bg-yellow-900">
+                  <Star className="h-6 w-6 text-yellow-600 dark:text-yellow-400" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold" data-testid="text-total-points">
+                    {onboardingData?.totalPoints ?? 0} Points
+                  </p>
+                  {onboardingData?.currentMilestone && (
+                    <p className="text-sm text-muted-foreground flex items-center gap-1">
+                      <Trophy className="h-3 w-3" />
+                      {onboardingData.currentMilestone.title}
+                    </p>
+                  )}
+                </div>
+              </div>
+              {onboardingData?.nextMilestone && (
+                <div className="flex-1 max-w-xs">
+                  <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
+                    <Sparkles className="h-3 w-3" />
+                    Next: {onboardingData.nextMilestone.title} ({onboardingData.nextMilestone.points} pts)
+                  </p>
+                  <Progress value={nextMilestoneProgress} className="h-2" />
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
 
         <div className="flex items-center gap-4">
           <Progress value={progressPercent} className="flex-1" data-testid="progress-onboarding" />
@@ -270,8 +357,11 @@ export default function Onboarding() {
                     >
                       {step.title}
                     </h3>
+                    <Badge variant="secondary" className="text-xs">
+                      +{STEP_POINTS[step.key] || 0} pts
+                    </Badge>
                     {step.title.includes("Optional") && (
-                      <Badge variant="outline" size="sm">
+                      <Badge variant="outline">
                         Optional
                       </Badge>
                     )}
