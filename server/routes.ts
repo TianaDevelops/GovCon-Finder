@@ -198,11 +198,8 @@ export async function registerRoutes(
         return res.status(401).json({ message: "Not authenticated" });
       }
       
-      // Check if user is premium
-      const subscription = await storage.getUserSubscription(userId);
-      if (subscription?.tier !== "premium") {
-        return res.status(403).json({ message: "Premium subscription required" });
-      }
+      // Paywall removed for testing - all authenticated users can access
+      // TODO: Add monetization later (per-contract limits, search limits, etc.)
 
       // Get user's completed steps
       const userSteps = await storage.getOnboardingSteps(userId);
@@ -234,19 +231,20 @@ export async function registerRoutes(
 
   app.post("/api/onboarding/:stepKey", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      
       const { stepKey } = req.params;
       const { completed, notes } = req.body;
 
-      // Check if user is premium
-      const subscription = await storage.getUserSubscription(userId);
-      if (subscription?.tier !== "premium") {
-        return res.status(403).json({ message: "Premium subscription required" });
-      }
+      // Paywall removed for testing - all authenticated users can update steps
 
       await storage.updateOnboardingStep(userId, stepKey, completed, notes);
       res.json({ success: true });
     } catch (error) {
+      console.error("Error updating step:", error);
       res.status(500).json({ message: "Failed to update step" });
     }
   });

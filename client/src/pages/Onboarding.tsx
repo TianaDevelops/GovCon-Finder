@@ -77,7 +77,7 @@ export default function Onboarding() {
 
   const { data: onboardingData, isLoading: stepsLoading } = useQuery<OnboardingResponse>({
     queryKey: ["/api/onboarding"],
-    enabled: isAuthenticated && subscription?.isPremium === true,
+    enabled: isAuthenticated, // Paywall removed - fetch for all authenticated users
   });
 
   const { data: productsData } = useQuery<{ products: ProductPrice[] }>({
@@ -201,125 +201,8 @@ export default function Onboarding() {
     );
   }
 
-  if (!subscription?.isPremium) {
-    const monthlyPrice = productsData?.products?.find(p => p.recurring?.interval === "month");
-    const annualPrice = productsData?.products?.find(p => p.recurring?.interval === "year");
-
-    return (
-      <div className="p-6 max-w-4xl mx-auto">
-        <div className="text-center mb-8">
-          <Crown className="mx-auto h-12 w-12 text-yellow-500 mb-4" />
-          <h1 className="text-2xl font-bold mb-2">Upgrade to GovScout Premium</h1>
-          <p className="text-muted-foreground">
-            Get everything you need to start winning government contracts.
-          </p>
-        </div>
-
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>What's Included</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="space-y-3">
-              <li className="flex items-center gap-2">
-                <Check className="h-4 w-4 text-green-600" />
-                <span>Step-by-step SAM.gov registration walkthrough</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Check className="h-4 w-4 text-green-600" />
-                <span>UEI number acquisition guidance</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Check className="h-4 w-4 text-green-600" />
-                <span>NAICS code selection help</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Check className="h-4 w-4 text-green-600" />
-                <span>Capability statement templates</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Check className="h-4 w-4 text-green-600" />
-                <span>Small business certification paths</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Check className="h-4 w-4 text-green-600" />
-                <span>AI-powered contract summaries</span>
-              </li>
-            </ul>
-          </CardContent>
-        </Card>
-
-        <div className="grid md:grid-cols-2 gap-4">
-          {monthlyPrice && (
-            <Card className="relative" data-testid="card-price-monthly">
-              <CardHeader>
-                <CardTitle>Monthly</CardTitle>
-                <CardDescription>Flexible month-to-month billing</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="text-3xl font-bold mb-4">
-                  ${(monthlyPrice.unit_amount / 100).toFixed(0)}
-                  <span className="text-sm font-normal text-muted-foreground">/month</span>
-                </div>
-                <Button
-                  className="w-full"
-                  onClick={() => checkoutMutation.mutate(monthlyPrice.price_id)}
-                  disabled={checkoutMutation.isPending}
-                  data-testid="button-checkout-monthly"
-                >
-                  {checkoutMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    "Subscribe Monthly"
-                  )}
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-
-          {annualPrice && (
-            <Card className="relative border-primary" data-testid="card-price-annual">
-              <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                <Badge className="bg-primary text-primary-foreground">Best Value</Badge>
-              </div>
-              <CardHeader>
-                <CardTitle>Annual</CardTitle>
-                <CardDescription>Save 2 months with annual billing</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="text-3xl font-bold mb-4">
-                  ${(annualPrice.unit_amount / 100).toFixed(0)}
-                  <span className="text-sm font-normal text-muted-foreground">/year</span>
-                </div>
-                <Button
-                  className="w-full"
-                  onClick={() => checkoutMutation.mutate(annualPrice.price_id)}
-                  disabled={checkoutMutation.isPending}
-                  data-testid="button-checkout-annual"
-                >
-                  {checkoutMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    "Subscribe Annually"
-                  )}
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-        </div>
-
-        {!productsData?.products?.length && (
-          <Card className="mt-6">
-            <CardContent className="pt-6 text-center">
-              <p className="text-muted-foreground">
-                Pricing plans are being configured. Please check back soon!
-              </p>
-            </CardContent>
-          </Card>
-        )}
-      </div>
-    );
-  }
+  // Paywall removed for testing - all authenticated users can access the checklist
+  // TODO: Add monetization later (per-contract limits, search limits, etc.)
 
   if (stepsLoading) {
     return (
