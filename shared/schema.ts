@@ -116,7 +116,7 @@ export const ONBOARDING_STEPS = [
   {
     key: "prerequisites",
     title: "Gather Required Documents",
-    description: "Before you begin, have these ready: Business legal name and address, EIN (Employer Identification Number), Bank account info for direct deposit, Business start date, Average annual revenue, Number of employees, and your business structure type (LLC, Corp, Sole Prop, etc.).",
+    description: "Before you begin, have these ready: Business legal name and address, EIN (Employer Identification Number), Bank account info for direct deposit, Business start date, Average annual revenue, Number of employees, business structure type (LLC, Corp, Sole Prop, etc.), and your NAICS codes (industry classification codes for your services).",
     order: 0,
   },
   {
