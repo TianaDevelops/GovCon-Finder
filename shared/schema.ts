@@ -114,6 +114,12 @@ export type UserSubscription = typeof userSubscriptions.$inferSelect;
 // Predefined onboarding steps
 export const ONBOARDING_STEPS = [
   {
+    key: "prerequisites",
+    title: "Gather Required Documents",
+    description: "Before you begin, have these ready: Business legal name and address, EIN (Employer Identification Number), Bank account info for direct deposit, Business start date, Average annual revenue, Number of employees, and your business structure type (LLC, Corp, Sole Prop, etc.).",
+    order: 0,
+  },
+  {
     key: "sam_account",
     title: "Create SAM.gov Account",
     description: "Register for a free account at SAM.gov - the official government contracting portal.",
