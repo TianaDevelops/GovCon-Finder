@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
-import { Search, Bookmark, Building2, ShieldCheck, FileText, ClipboardList, Crown, User } from "lucide-react";
+import { Search, Bookmark, Building2, ShieldCheck, FileText, ClipboardList, Crown, User, PlayCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 export function Sidebar() {
@@ -8,6 +8,7 @@ export function Sidebar() {
 
   const navItems = [
     { label: "Search", icon: Search, href: "/" },
+    { label: "Demo", icon: PlayCircle, href: "/demo" },
     { label: "Saved Contracts", icon: Bookmark, href: "/saved" },
     { label: "Business Profile", icon: User, href: "/profile" },
     { label: "Onboarding", icon: ClipboardList, href: "/onboarding", premium: true },

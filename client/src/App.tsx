@@ -9,6 +9,7 @@ import OpportunityDetail from "@/pages/OpportunityDetail";
 import Saved from "@/pages/Saved";
 import Onboarding from "@/pages/Onboarding";
 import Profile from "@/pages/Profile";
+import Demo from "@/pages/Demo";
 
 function Router() {
   return (
@@ -19,6 +20,7 @@ function Router() {
         <main className="flex-1 overflow-y-auto">
           <Switch>
             <Route path="/" component={Home} />
+            <Route path="/demo" component={Demo} />
             <Route path="/opportunity/:id" component={OpportunityDetail} />
             <Route path="/saved" component={Saved} />
             <Route path="/onboarding" component={Onboarding} />
