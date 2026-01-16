@@ -62,7 +62,6 @@ export async function syncFromSamGov(): Promise<{ synced: number; total: number;
     // Paginate through all results
     while (hasMore) {
       const params = new URLSearchParams({
-        api_key: apiKey,
         postedFrom: formatDate(ninetyDaysAgo),
         postedTo: formatDate(today),
         limit: String(pageSize),
@@ -74,6 +73,7 @@ export async function syncFromSamGov(): Promise<{ synced: number; total: number;
         `https://api.sam.gov/opportunities/v2/search?${params.toString()}`,
         {
           headers: {
+            'X-Api-Key': apiKey,
             'Accept': 'application/json',
           },
         }
