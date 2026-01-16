@@ -64,11 +64,42 @@ export async function registerRoutes(
         search: req.query.search as string,
         agency: req.query.agency as string,
         naics: req.query.naics as string,
+        setAside: req.query.setAside as string,
+        sortBy: req.query.sortBy as 'recent' | 'deadline' | 'agency',
+        limit: req.query.limit ? parseInt(req.query.limit as string) : undefined,
       };
       const opportunities = await storage.getOpportunities(filters);
       res.json(opportunities);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch opportunities" });
+    }
+  });
+
+  // Filter options endpoints
+  app.get("/api/filter-options/agencies", async (req, res) => {
+    try {
+      const agencies = await storage.getDistinctAgencies();
+      res.json(agencies);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch agencies" });
+    }
+  });
+
+  app.get("/api/filter-options/set-asides", async (req, res) => {
+    try {
+      const setAsides = await storage.getDistinctSetAsides();
+      res.json(setAsides);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch set-asides" });
+    }
+  });
+
+  app.get("/api/filter-options/naics", async (req, res) => {
+    try {
+      const naics = await storage.getDistinctNaicsCodes();
+      res.json(naics);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch NAICS codes" });
     }
   });
 
@@ -129,6 +160,63 @@ export async function registerRoutes(
       res.status(204).send();
     } catch (error) {
       res.status(500).json({ message: "Failed to delete saved opportunity" });
+    }
+  });
+
+  // --- Business Profile Routes ---
+
+  const profileInputSchema = z.object({
+    businessName: z.string().nullable().optional(),
+    description: z.string().nullable().optional(),
+    naicsCodes: z.array(z.string()).nullable().optional(),
+    certifications: z.array(z.string()).nullable().optional(),
+    services: z.array(z.string()).nullable().optional(),
+    capabilities: z.string().nullable().optional(),
+    preferredAgencies: z.array(z.string()).nullable().optional(),
+    minContractValue: z.number().nullable().optional(),
+    maxContractValue: z.number().nullable().optional(),
+    stateLocations: z.array(z.string()).nullable().optional(),
+  });
+
+  app.get("/api/profile", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) return res.status(401).json({ message: "Not authenticated" });
+      
+      const profile = await storage.getBusinessProfile(userId);
+      res.json(profile || null);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch profile" });
+    }
+  });
+
+  app.post("/api/profile", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) return res.status(401).json({ message: "Not authenticated" });
+      
+      const validation = profileInputSchema.safeParse(req.body);
+      if (!validation.success) {
+        return res.status(400).json({ message: "Invalid profile data", errors: validation.error.errors });
+      }
+      
+      const profile = await storage.upsertBusinessProfile(userId, validation.data);
+      res.json(profile);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to save profile" });
+    }
+  });
+
+  app.get("/api/profile/matches", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) return res.status(401).json({ message: "Not authenticated" });
+      
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 50;
+      const matches = await storage.getMatchingOpportunities(userId, limit);
+      res.json(matches);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch matching opportunities" });
     }
   });
 

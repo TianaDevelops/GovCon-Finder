@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
-import { Search, Bookmark, Building2, ShieldCheck, FileText, ClipboardList, Crown } from "lucide-react";
+import { Search, Bookmark, Building2, ShieldCheck, FileText, ClipboardList, Crown, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 export function Sidebar() {
@@ -9,6 +9,7 @@ export function Sidebar() {
   const navItems = [
     { label: "Search", icon: Search, href: "/" },
     { label: "Saved Contracts", icon: Bookmark, href: "/saved" },
+    { label: "Business Profile", icon: User, href: "/profile" },
     { label: "Onboarding", icon: ClipboardList, href: "/onboarding", premium: true },
   ];
 
@@ -76,6 +77,9 @@ export function MobileHeader() {
         </Link>
         <Link href="/saved" className="p-2 text-muted-foreground hover:text-primary" data-testid="mobile-nav-saved">
           <Bookmark className="w-6 h-6" />
+        </Link>
+        <Link href="/profile" className="p-2 text-muted-foreground hover:text-primary" data-testid="mobile-nav-profile">
+          <User className="w-6 h-6" />
         </Link>
         <Link href="/onboarding" className="p-2 text-muted-foreground hover:text-primary" data-testid="mobile-nav-onboarding">
           <ClipboardList className="w-6 h-6" />

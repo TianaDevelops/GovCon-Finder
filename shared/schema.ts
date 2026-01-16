@@ -80,7 +80,34 @@ export interface OpportunityQueryParams {
   search?: string;
   agency?: string;
   naics?: string;
+  setAside?: string;
+  sortBy?: 'recent' | 'deadline' | 'agency';
+  limit?: number;
 }
+
+// === BUSINESS PROFILE (Smart Matching) ===
+
+export const businessProfiles = pgTable("business_profiles", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().unique(),
+  businessName: text("business_name"),
+  description: text("description"),
+  naicsCodes: text("naics_codes").array(), // List of NAICS codes
+  certifications: text("certifications").array(), // e.g., ["8(a)", "SDVOSB", "HUBZone"]
+  services: text("services").array(), // Keywords for service offerings
+  capabilities: text("capabilities"), // Free-form capability description
+  preferredAgencies: text("preferred_agencies").array(), // Preferred agencies to track
+  minContractValue: integer("min_contract_value"), // Minimum contract value interest
+  maxContractValue: integer("max_contract_value"), // Maximum contract value interest
+  stateLocations: text("state_locations").array(), // States where they operate
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertBusinessProfileSchema = createInsertSchema(businessProfiles).omit({ id: true, createdAt: true, updatedAt: true });
+
+export type BusinessProfile = typeof businessProfiles.$inferSelect;
+export type InsertBusinessProfile = z.infer<typeof insertBusinessProfileSchema>;
 
 // === ONBOARDING CHECKLIST (Premium Feature) ===
 

@@ -6,12 +6,23 @@ import { useToast } from "@/hooks/use-toast";
 // OPPORTUNITIES
 // ============================================
 
-export function useOpportunities(filters?: { search?: string; agency?: string; naics?: string }) {
-  // Construct query string manually since we're passing it to fetch
+interface OpportunityFilters {
+  search?: string;
+  agency?: string;
+  naics?: string;
+  setAside?: string;
+  sortBy?: 'recent' | 'deadline' | 'agency';
+  limit?: number;
+}
+
+export function useOpportunities(filters?: OpportunityFilters) {
   const params = new URLSearchParams();
   if (filters?.search) params.append("search", filters.search);
   if (filters?.agency) params.append("agency", filters.agency);
   if (filters?.naics) params.append("naics", filters.naics);
+  if (filters?.setAside) params.append("setAside", filters.setAside);
+  if (filters?.sortBy) params.append("sortBy", filters.sortBy);
+  if (filters?.limit) params.append("limit", String(filters.limit));
   
   const queryString = params.toString();
   const path = `${api.opportunities.list.path}${queryString ? `?${queryString}` : ""}`;

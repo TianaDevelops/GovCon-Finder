@@ -2,11 +2,19 @@ import { useState } from "react";
 import { useOpportunities } from "@/hooks/use-opportunities";
 import { OpportunityCard } from "@/components/OpportunityCard";
 import { SearchFilters } from "@/components/SearchFilters";
-import { Loader2, Briefcase, TrendingUp } from "lucide-react";
+import { Loader2, Briefcase, TrendingUp, Search } from "lucide-react";
 import { motion } from "framer-motion";
 
+interface Filters {
+  search?: string;
+  agency?: string;
+  naics?: string;
+  setAside?: string;
+  sortBy?: 'recent' | 'deadline' | 'agency';
+}
+
 export default function Home() {
-  const [filters, setFilters] = useState({ search: "", agency: "", naics: "" });
+  const [filters, setFilters] = useState<Filters>({ search: "", agency: "", naics: "", setAside: "", sortBy: 'recent' });
   const { data: opportunities, isLoading, isError } = useOpportunities(filters);
 
   return (

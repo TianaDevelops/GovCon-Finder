@@ -6,6 +6,8 @@ GovScout is a full-stack web application that helps businesses discover and trac
 
 Key features include:
 - Search and filter federal contract opportunities from SAM.gov
+- Advanced filtering: sort by recent/deadline/agency, filter by set-aside, NAICS, agency
+- Business profile with smart matching (NAICS codes, certifications, services, preferred agencies)
 - Save and track opportunities of interest
 - AI-powered contract summarization using OpenAI
 - Premium subscription tier with Stripe integration
@@ -36,7 +38,7 @@ Preferred communication style: Simple, everyday language.
 - **Database**: PostgreSQL via Drizzle ORM
 - **Schema Location**: `shared/schema.ts` with related models in `shared/models/`
 - **Migrations**: Drizzle Kit with push-based schema sync (`db:push` command)
-- **Tables**: opportunities, saved_opportunities, onboarding_steps, user_subscriptions, conversations, messages, sessions, users
+- **Tables**: opportunities, saved_opportunities, onboarding_steps, user_subscriptions, business_profiles, conversations, messages, sessions, users
 
 ### Authentication
 - **Provider**: Replit Auth via OpenID Connect
