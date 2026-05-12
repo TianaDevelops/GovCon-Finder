@@ -1,17 +1,35 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { Sidebar, MobileHeader } from "@/components/Sidebar";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/Home";
+import Landing from "@/pages/Landing";
+import Pricing from "@/pages/Pricing";
 import OpportunityDetail from "@/pages/OpportunityDetail";
 import Saved from "@/pages/Saved";
 import Onboarding from "@/pages/Onboarding";
 import Profile from "@/pages/Profile";
 import Demo from "@/pages/Demo";
+import { useAuth } from "@/hooks/use-auth";
 
-function Router() {
+const PUBLIC_ONLY_ROUTES = ["/pricing"];
+
+function AppShell() {
+  const { isAuthenticated, isLoading } = useAuth();
+  const [location] = useLocation();
+
+  // Pricing is always a standalone full-page route
+  if (location === "/pricing") {
+    return <Pricing />;
+  }
+
+  // Show landing page for unauthenticated users at root
+  if (!isLoading && !isAuthenticated && location === "/") {
+    return <Landing />;
+  }
+
   return (
     <div className="flex h-screen bg-slate-50 overflow-hidden">
       <Sidebar />
@@ -37,7 +55,7 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <Toaster />
-      <Router />
+      <AppShell />
     </QueryClientProvider>
   );
 }

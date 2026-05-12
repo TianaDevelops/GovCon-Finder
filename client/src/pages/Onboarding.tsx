@@ -121,7 +121,7 @@ export default function Onboarding() {
 
   const { data: productsData } = useQuery<{ products: ProductPrice[] }>({
     queryKey: ["/api/products"],
-    enabled: isAuthenticated && !subscription?.isPremium,
+    enabled: isAuthenticated,
   });
 
   const checkoutMutation = useMutation({
@@ -177,54 +177,51 @@ export default function Onboarding() {
     return (
       <div className="p-6 max-w-4xl mx-auto">
         <div className="text-center mb-8">
-          <Crown className="mx-auto h-12 w-12 text-yellow-500 mb-4" />
-          <h1 className="text-2xl font-bold mb-2">GovScout Premium Onboarding</h1>
-          <p className="text-muted-foreground">
-            Get step-by-step guidance to start winning government contracts.
+          <div className="w-16 h-16 rounded-2xl bg-yellow-100 flex items-center justify-center mx-auto mb-4">
+            <Crown className="h-8 w-8 text-yellow-500" />
+          </div>
+          <h1 className="text-3xl font-bold mb-2">GovScout Premium Onboarding</h1>
+          <p className="text-muted-foreground max-w-lg mx-auto">
+            Get step-by-step guidance to register your business and start winning government contracts.
           </p>
         </div>
 
-        <Card className="mb-6">
+        <Card className="mb-4 border-none shadow-sm">
           <CardHeader>
-            <CardTitle>What's Included</CardTitle>
+            <CardTitle className="text-lg">What's Included with Premium</CardTitle>
+            <CardDescription>Everything you need to become contract-ready</CardDescription>
           </CardHeader>
           <CardContent>
-            <ul className="space-y-3">
-              <li className="flex items-center gap-2">
-                <Check className="h-4 w-4 text-green-600" />
-                <span>Step-by-step SAM.gov registration walkthrough</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Check className="h-4 w-4 text-green-600" />
-                <span>UEI number acquisition guidance</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Check className="h-4 w-4 text-green-600" />
-                <span>NAICS code selection help</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Check className="h-4 w-4 text-green-600" />
-                <span>Capability statement templates</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Check className="h-4 w-4 text-green-600" />
-                <span>Small business certification paths</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Check className="h-4 w-4 text-green-600" />
-                <span>AI-powered contract summaries</span>
-              </li>
+            <ul className="grid sm:grid-cols-2 gap-2.5">
+              {[
+                "Step-by-step SAM.gov registration walkthrough",
+                "UEI number acquisition guidance",
+                "NAICS code selection coaching",
+                "Capability statement templates",
+                "Small business certification paths",
+                "AI-powered contract summaries",
+                "Gamified readiness checklist",
+                "Download prep worksheets",
+              ].map((item) => (
+                <li key={item} className="flex items-center gap-2 text-sm">
+                  <Check className="h-4 w-4 text-green-600 flex-shrink-0" />
+                  <span>{item}</span>
+                </li>
+              ))}
             </ul>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-primary/20 bg-primary/3">
           <CardContent className="pt-6 text-center">
             <p className="text-muted-foreground mb-4">
-              Sign in to get started with premium features.
+              Sign in to access Premium features and start your onboarding journey.
             </p>
-            <Button asChild data-testid="button-login">
-              <a href="/api/login">Sign In to Continue</a>
+            <Button asChild size="lg" data-testid="button-login">
+              <a href="/api/login">
+                <Crown className="h-4 w-4 mr-2" />
+                Sign In to Continue
+              </a>
             </Button>
           </CardContent>
         </Card>
@@ -232,8 +229,97 @@ export default function Onboarding() {
     );
   }
 
-  // Paywall removed for testing - all authenticated users can access the checklist
-  // TODO: Add monetization later (per-contract limits, search limits, etc.)
+  // Paywall: require Premium subscription to access the onboarding checklist
+  if (!subLoading && subscription && !subscription.isPremium) {
+    return (
+      <div className="p-6 max-w-4xl mx-auto">
+        <div className="text-center mb-8">
+          <div className="w-16 h-16 rounded-2xl bg-yellow-100 flex items-center justify-center mx-auto mb-4">
+            <Crown className="h-8 w-8 text-yellow-500" />
+          </div>
+          <h1 className="text-3xl font-bold mb-2">Upgrade to Premium</h1>
+          <p className="text-muted-foreground max-w-lg mx-auto">
+            The Contract Readiness Checklist is a Premium feature. Upgrade to unlock it along with AI summaries and guided onboarding.
+          </p>
+        </div>
+
+        <Card className="mb-4 border-none shadow-sm">
+          <CardHeader>
+            <CardTitle className="text-lg">Premium includes everything in Free, plus:</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="grid sm:grid-cols-2 gap-2.5">
+              {[
+                "Contract Readiness Checklist",
+                "AI-powered contract summaries",
+                "SAM.gov registration walkthrough",
+                "UEI number acquisition guidance",
+                "NAICS code selection coaching",
+                "Capability statement templates",
+                "Unlimited saved opportunities",
+                "Priority support",
+              ].map((item) => (
+                <li key={item} className="flex items-center gap-2 text-sm">
+                  <Check className="h-4 w-4 text-green-600 flex-shrink-0" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+
+        {productsData?.products && productsData.products.length > 0 ? (
+          <div className="space-y-4">
+            {productsData.products.map((product) => (
+              <Card key={product.price_id} className="border-primary shadow-md shadow-primary/10">
+                <CardContent className="pt-6">
+                  <div className="flex items-center justify-between flex-wrap gap-4">
+                    <div>
+                      <h3 className="font-bold text-lg text-primary">{product.product_name}</h3>
+                      <p className="text-muted-foreground text-sm">{product.product_description}</p>
+                      <p className="text-3xl font-serif font-bold text-primary mt-1">
+                        ${(product.unit_amount / 100).toFixed(0)}
+                        <span className="text-base font-normal text-muted-foreground">
+                          /{product.recurring?.interval ?? "month"}
+                        </span>
+                      </p>
+                    </div>
+                    <Button
+                      size="lg"
+                      onClick={() => checkoutMutation.mutate(product.price_id)}
+                      disabled={checkoutMutation.isPending}
+                      className="gap-2"
+                      data-testid="button-upgrade"
+                    >
+                      {checkoutMutation.isPending ? (
+                        <><Loader2 className="h-4 w-4 animate-spin" /> Redirecting...</>
+                      ) : (
+                        <><Sparkles className="h-4 w-4" /> Upgrade Now</>
+                      )}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <Card className="border-primary shadow-md shadow-primary/10">
+            <CardContent className="pt-6 text-center">
+              <p className="text-3xl font-serif font-bold text-primary mb-1">$29<span className="text-base font-normal text-muted-foreground">/month</span></p>
+              <p className="text-muted-foreground text-sm mb-4">Cancel anytime · Secure checkout via Stripe</p>
+              <Button size="lg" className="gap-2" onClick={() => checkoutMutation.mutate("")} disabled={checkoutMutation.isPending} data-testid="button-upgrade-fallback">
+                <Crown className="h-4 w-4" /> Upgrade to Premium
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
+        <p className="text-center text-sm text-muted-foreground mt-4">
+          <a href="/pricing" className="text-primary hover:underline">See full pricing details →</a>
+        </p>
+      </div>
+    );
+  }
 
   if (stepsLoading) {
     return (
