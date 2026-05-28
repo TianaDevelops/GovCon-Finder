@@ -82,7 +82,7 @@ const PRICING_TIERS = [
     name: "Premium",
     price: "$29",
     period: "per month",
-    description: "Serious contractors who want every advantage.",
+    description: "Serious contractors who want every advantage before award.",
     features: [
       "Everything in Free",
       "Unlimited saved opportunities",
@@ -93,6 +93,23 @@ const PRICING_TIERS = [
       "Priority support",
     ],
     cta: "Start Premium",
+    href: "/pricing",
+    highlight: false,
+  },
+  {
+    name: "Prime",
+    price: "$99",
+    period: "per month",
+    description: "For contractors actively managing awarded contracts.",
+    features: [
+      "Everything in Premium",
+      "Awarded contract tracking & management",
+      "Milestone & compliance deadline alerts",
+      "Performance dashboard & reporting",
+      "Contract fulfillment workflow",
+      "Dedicated account support",
+    ],
+    cta: "Go Prime",
     href: "/pricing",
     highlight: true,
   },
@@ -318,7 +335,7 @@ export default function Landing() {
               Search contracts and set up your profile for free. Upgrade to Premium for AI insights and the full onboarding guide.
             </p>
           </div>
-          <div className="grid md:grid-cols-2 gap-8 max-w-3xl mx-auto">
+          <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto">
             {PRICING_TIERS.map((tier, i) => (
               <motion.div key={tier.name} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}>
                 <Card className={`h-full ${tier.highlight ? "border-primary shadow-xl shadow-primary/10 relative overflow-hidden" : "border-border shadow-sm"}`}>
@@ -367,8 +384,8 @@ export default function Landing() {
             ))}
           </div>
           <div className="text-center mt-8">
-            <Link href="/pricing" className="text-sm text-primary font-medium hover:underline" data-testid="link-full-pricing">
-              See full pricing details →
+            <Link href="/pricing" className="text-sm text-primary font-medium hover:underline inline-flex items-center gap-1" data-testid="link-full-pricing">
+              See full pricing details <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
         </div>

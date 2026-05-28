@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   ShieldCheck, CheckCircle2, ArrowRight, Crown, Zap, HelpCircle,
-  ChevronDown, ChevronUp, Users, Building2, Lock
+  ChevronDown, ChevronUp, Users, Building2, Lock, Gem
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
@@ -26,6 +26,7 @@ interface ProductPrice {
 interface SubscriptionResponse {
   tier: string;
   isPremium: boolean;
+  isPrime: boolean;
 }
 
 const FREE_FEATURES = [
@@ -51,6 +52,17 @@ const PREMIUM_FEATURES = [
   "Priority email support",
 ];
 
+const PRIME_FEATURES = [
+  "Everything in Premium",
+  "Awarded contract tracking & management",
+  "Milestone & compliance deadline alerts",
+  "Performance dashboard & reporting",
+  "Contract fulfillment workflow",
+  "Dedicated account support",
+  "Team access (coming soon)",
+  "Advanced reporting exports (coming soon)",
+];
+
 const FAQS = [
   {
     q: "What is SAM.gov and why do I need it?",
@@ -61,8 +73,12 @@ const FAQS = [
     a: "NAICS codes classify your business's primary industry. Federal agencies use them to set aside contracts for specific sectors. Choosing the right NAICS codes ensures you appear in the right searches and qualify for relevant set-asides.",
   },
   {
-    q: "Can I cancel my Premium subscription anytime?",
-    a: "Yes, absolutely. You can cancel at any time from your billing portal. You'll retain access to Premium features until the end of your current billing period.",
+    q: "Can I cancel my Premium or Prime subscription anytime?",
+    a: "Yes, absolutely. You can cancel at any time from your billing portal. You'll retain access to paid features until the end of your current billing period.",
+  },
+  {
+    q: "What is the Prime tier for?",
+    a: "Prime is for contractors who have already won federal contracts and need help managing them post-award. It includes contract tracking, milestone alerts, compliance deadlines, and a performance dashboard.",
   },
   {
     q: "Is my data secure?",
@@ -112,14 +128,13 @@ export default function Pricing() {
     },
   });
 
-  const handleUpgrade = () => {
+  const handleUpgrade = (priceId?: string) => {
     if (!isAuthenticated) {
       window.location.href = "/api/login";
       return;
     }
-    const product = productsData?.products?.[0];
-    if (product?.price_id) {
-      checkoutMutation.mutate(product.price_id);
+    if (priceId) {
+      checkoutMutation.mutate(priceId);
     } else {
       toast({
         title: "Stripe not configured",
@@ -129,11 +144,19 @@ export default function Pricing() {
     }
   };
 
-  const premiumPrice = productsData?.products?.[0];
-  const displayPrice = premiumPrice
-    ? `$${(premiumPrice.unit_amount / 100).toFixed(0)}`
+  // Map products by price for display
+  const products = productsData?.products || [];
+  const premiumProduct = products.find(p => p.unit_amount === 2900) || products[0];
+  const primeProduct = products.find(p => p.unit_amount === 9900) || products[1];
+
+  const premiumPrice = premiumProduct
+    ? `$${(premiumProduct.unit_amount / 100).toFixed(0)}`
     : "$29";
-  const displayInterval = premiumPrice?.recurring?.interval ?? "month";
+  const primePrice = primeProduct
+    ? `$${(primeProduct.unit_amount / 100).toFixed(0)}`
+    : "$99";
+
+  const displayInterval = premiumProduct?.recurring?.interval ?? "month";
 
   return (
     <div className="min-h-screen bg-white">
@@ -174,19 +197,19 @@ export default function Pricing() {
               Simple, transparent pricing
             </h1>
             <p className="text-xl text-muted-foreground">
-              Start for free. Upgrade when you need AI insights and full onboarding support.
+              Start for free. Upgrade when you need AI insights, onboarding support, or post-award contract management.
             </p>
           </motion.div>
         </div>
       </section>
 
       {/* Pricing Cards */}
-      <section className="py-16 max-w-4xl mx-auto px-4 sm:px-6">
-        <div className="grid md:grid-cols-2 gap-8">
+      <section className="py-16 max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="grid md:grid-cols-3 gap-6">
           {/* Free */}
           <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
             <Card className="h-full border-border shadow-sm">
-              <CardContent className="p-10 flex flex-col gap-7">
+              <CardContent className="p-8 flex flex-col gap-6">
                 <div>
                   <h2 className="text-2xl font-bold text-primary mb-1">Free</h2>
                   <div className="flex items-end gap-1.5 mb-3">
@@ -195,7 +218,7 @@ export default function Pricing() {
                   </div>
                   <p className="text-muted-foreground">Everything you need to start exploring federal contracts.</p>
                 </div>
-                <ul className="space-y-3.5 flex-1">
+                <ul className="space-y-3 flex-1">
                   {FREE_FEATURES.map((f) => (
                     <li key={f} className="flex items-start gap-2.5 text-sm">
                       <CheckCircle2 className="w-4 h-4 text-green-600 flex-shrink-0 mt-0.5" />
@@ -216,7 +239,7 @@ export default function Pricing() {
           <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
             <Card className="h-full border-primary shadow-xl shadow-primary/10 relative overflow-hidden">
               <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary via-accent to-primary" />
-              <CardContent className="p-10 flex flex-col gap-7">
+              <CardContent className="p-8 flex flex-col gap-6">
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <h2 className="text-2xl font-bold text-primary">Premium</h2>
@@ -226,16 +249,16 @@ export default function Pricing() {
                     </Badge>
                   </div>
                   <div className="flex items-end gap-1.5 mb-3">
-                    <span className="text-5xl font-serif font-bold text-primary">{displayPrice}</span>
+                    <span className="text-5xl font-serif font-bold text-primary">{premiumPrice}</span>
                     <span className="text-muted-foreground mb-1.5">/ {displayInterval}</span>
                   </div>
                   <p className="text-muted-foreground">
-                    {subscription?.isPremium
-                      ? "You're on Premium — enjoy all features!"
-                      : "For serious contractors who want every advantage."}
+                    {subscription?.tier === "premium" || subscription?.tier === "prime"
+                      ? "You're on a paid plan — enjoy all features!"
+                      : "For serious contractors who want every advantage before award."}
                   </p>
                 </div>
-                <ul className="space-y-3.5 flex-1">
+                <ul className="space-y-3 flex-1">
                   {PREMIUM_FEATURES.map((f) => (
                     <li key={f} className="flex items-start gap-2.5 text-sm">
                       <CheckCircle2 className={`w-4 h-4 flex-shrink-0 mt-0.5 ${f === "Everything in Free" ? "text-muted-foreground" : "text-green-600"}`} />
@@ -243,7 +266,7 @@ export default function Pricing() {
                     </li>
                   ))}
                 </ul>
-                {subscription?.isPremium ? (
+                {subscription?.tier === "premium" || subscription?.tier === "prime" ? (
                   <Button size="lg" className="w-full" disabled data-testid="button-already-premium">
                     <Crown className="w-4 h-4 mr-2" />
                     Current Plan
@@ -252,11 +275,66 @@ export default function Pricing() {
                   <Button
                     size="lg"
                     className="w-full gap-2 shadow-lg shadow-primary/20"
-                    onClick={handleUpgrade}
+                    onClick={() => handleUpgrade(premiumProduct?.price_id)}
                     disabled={checkoutMutation.isPending}
                     data-testid="button-upgrade-premium"
                   >
                     {checkoutMutation.isPending ? "Redirecting..." : "Upgrade to Premium"}
+                    <ArrowRight className="w-4 h-4" />
+                  </Button>
+                )}
+                <p className="text-xs text-muted-foreground text-center">
+                  Cancel anytime · Secure checkout via Stripe
+                </p>
+              </CardContent>
+            </Card>
+          </motion.div>
+
+          {/* Prime */}
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
+            <Card className="h-full border-purple-300 shadow-xl shadow-purple-500/10 relative overflow-hidden">
+              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-purple-600 via-accent to-purple-600" />
+              <CardContent className="p-8 flex flex-col gap-6">
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <h2 className="text-2xl font-bold text-primary">Prime</h2>
+                    <Badge className="bg-purple-600 text-white gap-1">
+                      <Gem className="w-3 h-3" />
+                      Post-Award
+                    </Badge>
+                  </div>
+                  <div className="flex items-end gap-1.5 mb-3">
+                    <span className="text-5xl font-serif font-bold text-primary">{primePrice}</span>
+                    <span className="text-muted-foreground mb-1.5">/ {displayInterval}</span>
+                  </div>
+                  <p className="text-muted-foreground">
+                    {subscription?.tier === "prime"
+                      ? "You're on Prime — managing contracts like a pro!"
+                      : "For contractors actively managing awarded contracts."}
+                  </p>
+                </div>
+                <ul className="space-y-3 flex-1">
+                  {PRIME_FEATURES.map((f) => (
+                    <li key={f} className="flex items-start gap-2.5 text-sm">
+                      <CheckCircle2 className={`w-4 h-4 flex-shrink-0 mt-0.5 ${f.startsWith("Everything") ? "text-muted-foreground" : "text-green-600"}`} />
+                      <span className={f.startsWith("Everything") ? "text-muted-foreground" : ""}>{f}</span>
+                    </li>
+                  ))}
+                </ul>
+                {subscription?.tier === "prime" ? (
+                  <Button size="lg" className="w-full bg-purple-600 hover:bg-purple-700" disabled data-testid="button-already-prime">
+                    <Gem className="w-4 h-4 mr-2" />
+                    Current Plan
+                  </Button>
+                ) : (
+                  <Button
+                    size="lg"
+                    className="w-full gap-2 shadow-lg shadow-purple-500/20 bg-purple-600 hover:bg-purple-700"
+                    onClick={() => handleUpgrade(primeProduct?.price_id)}
+                    disabled={checkoutMutation.isPending}
+                    data-testid="button-upgrade-prime"
+                  >
+                    {checkoutMutation.isPending ? "Redirecting..." : "Upgrade to Prime"}
                     <ArrowRight className="w-4 h-4" />
                   </Button>
                 )}
@@ -278,28 +356,33 @@ export default function Pricing() {
 
       {/* Comparison Table */}
       <section className="py-16 bg-slate-50">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6">
           <h2 className="text-3xl font-serif font-bold text-primary text-center mb-10">
             Compare plans
           </h2>
           <Card className="overflow-hidden border-none shadow-sm">
-            <div className="grid grid-cols-3 bg-primary text-primary-foreground px-6 py-4">
+            <div className="grid grid-cols-4 bg-primary text-primary-foreground px-6 py-4">
               <div className="font-semibold">Feature</div>
               <div className="text-center font-semibold">Free</div>
               <div className="text-center font-semibold">Premium</div>
+              <div className="text-center font-semibold">Prime</div>
             </div>
             {[
-              ["Contract Search", true, true],
-              ["Agency & NAICS Filters", true, true],
-              ["Save Opportunities", "Up to 5", "Unlimited"],
-              ["Business Profile Matching", true, true],
-              ["AI Contract Summaries", false, true],
-              ["SAM.gov Registration Guide", false, true],
-              ["Capability Statement Templates", false, true],
-              ["Readiness Checklist", false, true],
-              ["Priority Support", false, true],
-            ].map(([label, free, premium], i) => (
-              <div key={i} className={`grid grid-cols-3 px-6 py-4 ${i % 2 === 0 ? "bg-white" : "bg-slate-50/50"}`}>
+              ["Contract Search", true, true, true],
+              ["Agency & NAICS Filters", true, true, true],
+              ["Save Opportunities", "Up to 5", "Unlimited", "Unlimited"],
+              ["Business Profile Matching", true, true, true],
+              ["AI Contract Summaries", false, true, true],
+              ["SAM.gov Registration Guide", false, true, true],
+              ["Capability Statement Templates", false, true, true],
+              ["Readiness Checklist", false, true, true],
+              ["Priority Support", false, true, true],
+              ["Awarded Contract Tracking", false, false, true],
+              ["Milestone & Compliance Alerts", false, false, true],
+              ["Performance Dashboard", false, false, true],
+              ["Dedicated Account Support", false, false, true],
+            ].map(([label, free, premium, prime], i) => (
+              <div key={i} className={`grid grid-cols-4 px-6 py-4 ${i % 2 === 0 ? "bg-white" : "bg-slate-50/50"}`}>
                 <div className="text-sm font-medium text-foreground">{label}</div>
                 <div className="text-center">
                   {free === true ? <CheckCircle2 className="w-4 h-4 text-green-600 mx-auto" /> :
@@ -310,6 +393,11 @@ export default function Pricing() {
                   {premium === true ? <CheckCircle2 className="w-4 h-4 text-green-600 mx-auto" /> :
                    premium === false ? <span className="text-muted-foreground text-lg">—</span> :
                    <span className="text-xs font-medium text-primary">{premium}</span>}
+                </div>
+                <div className="text-center">
+                  {prime === true ? <CheckCircle2 className="w-4 h-4 text-green-600 mx-auto" /> :
+                   prime === false ? <span className="text-muted-foreground text-lg">—</span> :
+                   <span className="text-xs font-medium text-purple-600">{prime}</span>}
                 </div>
               </div>
             ))}
@@ -366,7 +454,7 @@ export default function Pricing() {
             Ready to win your first contract?
           </h2>
           <p className="text-primary-foreground/70 mb-8">
-            Start free today. Upgrade anytime for AI-powered insights and the full onboarding guide.
+            Start free today. Upgrade anytime for AI-powered insights, onboarding support, and post-award contract management.
           </p>
           <a href="/api/login" data-testid="link-pricing-final-cta">
             <Button size="lg" variant="secondary" className="gap-2 px-8 py-6 text-base" data-testid="button-pricing-final-cta">
@@ -386,7 +474,7 @@ export default function Pricing() {
             </div>
             <span className="font-serif font-bold text-primary">GovScout</span>
           </Link>
-          <p className="text-sm text-muted-foreground">© {new Date().getFullYear()} GovScout. Federal data sourced from SAM.gov.</p>
+          <p className="text-sm text-muted-foreground">&copy; {new Date().getFullYear()} GovScout. Federal data sourced from SAM.gov.</p>
         </div>
       </footer>
     </div>

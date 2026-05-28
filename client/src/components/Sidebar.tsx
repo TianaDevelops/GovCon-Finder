@@ -2,7 +2,8 @@ import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import {
   Search, Bookmark, Building2, ShieldCheck, ClipboardList,
-  Crown, User, PlayCircle, LogIn, LogOut, Tag, ChevronDown
+  Crown, User, PlayCircle, LogIn, LogOut, Tag, ChevronDown,
+  Briefcase, Gem
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ export function Sidebar() {
     { label: "Search", icon: Search, href: "/" },
     { label: "Demo", icon: PlayCircle, href: "/demo" },
     { label: "Saved Contracts", icon: Bookmark, href: "/saved" },
+    { label: "Awarded Contracts", icon: Briefcase, href: "/awarded", prime: true },
     { label: "Business Profile", icon: User, href: "/profile" },
     { label: "Onboarding", icon: ClipboardList, href: "/onboarding", premium: true },
   ];
@@ -65,6 +67,9 @@ export function Sidebar() {
               <span className="font-medium flex-1">{item.label}</span>
               {item.premium && (
                 <Crown className={cn("w-4 h-4", isActive ? "text-yellow-300" : "text-yellow-500")} />
+              )}
+              {item.prime && (
+                <Gem className={cn("w-4 h-4", isActive ? "text-purple-300" : "text-purple-500")} />
               )}
             </Link>
           );
@@ -159,6 +164,9 @@ export function MobileHeader() {
         </Link>
         <Link href="/saved" className="p-2 text-muted-foreground hover:text-primary" data-testid="mobile-nav-saved">
           <Bookmark className="w-5 h-5" />
+        </Link>
+        <Link href="/awarded" className="p-2 text-muted-foreground hover:text-primary" data-testid="mobile-nav-awarded">
+          <Briefcase className="w-5 h-5" />
         </Link>
         <Link href="/profile" className="p-2 text-muted-foreground hover:text-primary" data-testid="mobile-nav-profile">
           <User className="w-5 h-5" />

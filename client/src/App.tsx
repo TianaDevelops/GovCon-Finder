@@ -12,6 +12,7 @@ import Saved from "@/pages/Saved";
 import Onboarding from "@/pages/Onboarding";
 import Profile from "@/pages/Profile";
 import Demo from "@/pages/Demo";
+import AwardedContracts from "@/pages/AwardedContracts";
 import { useAuth } from "@/hooks/use-auth";
 
 const PUBLIC_ONLY_ROUTES = ["/pricing"];
@@ -42,6 +43,7 @@ function AppShell() {
             <Route path="/opportunity/:id" component={OpportunityDetail} />
             <Route path="/saved" component={Saved} />
             <Route path="/onboarding" component={Onboarding} />
+            <Route path="/awarded" component={AwardedContracts} />
             <Route path="/profile" component={Profile} />
             <Route component={NotFound} />
           </Switch>

@@ -4,6 +4,7 @@ import {
   onboardingSteps,
   userSubscriptions,
   businessProfiles,
+  awardedContracts,
   type InsertOpportunity,
   type InsertSavedOpportunity,
   type Opportunity,
@@ -12,6 +13,8 @@ import {
   type UserSubscription,
   type BusinessProfile,
   type InsertBusinessProfile,
+  type AwardedContract,
+  type InsertAwardedContract,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, ilike, or, and, desc, asc, count, sql } from "drizzle-orm";
@@ -52,6 +55,13 @@ export interface IStorage {
   getBusinessProfile(userId: string): Promise<BusinessProfile | undefined>;
   upsertBusinessProfile(userId: string, data: InsertBusinessProfile): Promise<BusinessProfile>;
   getMatchingOpportunities(userId: string, limit?: number): Promise<Opportunity[]>;
+
+  // Awarded Contracts (Post-Award / Prime)
+  getAwardedContracts(userId: string): Promise<AwardedContract[]>;
+  getAwardedContract(id: number): Promise<AwardedContract | undefined>;
+  createAwardedContract(data: InsertAwardedContract): Promise<AwardedContract>;
+  updateAwardedContract(id: number, data: Partial<InsertAwardedContract>): Promise<AwardedContract | undefined>;
+  deleteAwardedContract(id: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -320,6 +330,44 @@ export class DatabaseStorage implements IStorage {
       .where(or(...conditions))
       .orderBy(desc(opportunities.postedDate))
       .limit(limit);
+  }
+
+  // Awarded Contracts (Post-Award / Prime)
+  async getAwardedContracts(userId: string): Promise<AwardedContract[]> {
+    return await db
+      .select()
+      .from(awardedContracts)
+      .where(eq(awardedContracts.userId, userId))
+      .orderBy(desc(awardedContracts.createdAt));
+  }
+
+  async getAwardedContract(id: number): Promise<AwardedContract | undefined> {
+    const [contract] = await db
+      .select()
+      .from(awardedContracts)
+      .where(eq(awardedContracts.id, id));
+    return contract;
+  }
+
+  async createAwardedContract(data: InsertAwardedContract): Promise<AwardedContract> {
+    const [contract] = await db
+      .insert(awardedContracts)
+      .values(data)
+      .returning();
+    return contract;
+  }
+
+  async updateAwardedContract(id: number, data: Partial<InsertAwardedContract>): Promise<AwardedContract | undefined> {
+    const [updated] = await db
+      .update(awardedContracts)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(awardedContracts.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteAwardedContract(id: number): Promise<void> {
+    await db.delete(awardedContracts).where(eq(awardedContracts.id, id));
   }
 }
 

@@ -270,7 +270,7 @@ export async function registerRoutes(
       `;
 
       const completion = await openai.chat.completions.create({
-        model: "gpt-5.1",
+        model: "gpt-4o-mini",
         messages: [{ role: "user", content: prompt }],
         response_format: { type: "json_object" },
       });
@@ -325,7 +325,11 @@ export async function registerRoutes(
       }
       const subscription = await storage.getUserSubscription(userId);
       const tier = subscription?.tier || "free";
-      res.json({ tier, isPremium: tier === "premium" });
+      res.json({
+        tier,
+        isPremium: tier === "premium" || tier === "prime",
+        isPrime: tier === "prime",
+      });
     } catch (error) {
       console.error("Error getting subscription:", error);
       res.status(500).json({ message: "Failed to get subscription" });
@@ -474,11 +478,11 @@ export async function registerRoutes(
   // Handle subscription webhook updates (called from stripe webhook)
   app.post("/api/subscription/update", async (req: any, res) => {
     try {
-      const { userId, subscriptionId, status } = req.body;
+      const { userId, subscriptionId, status, tier } = req.body;
       
       if (status === 'active') {
         await storage.upsertUserSubscription(userId, {
-          tier: 'premium',
+          tier: tier || 'premium',
           stripeSubscriptionId: subscriptionId,
         });
       } else if (status === 'canceled' || status === 'unpaid') {
@@ -490,6 +494,69 @@ export async function registerRoutes(
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ message: "Failed to update subscription" });
+    }
+  });
+
+  // --- Awarded Contracts Routes (Post-Award / Prime) ---
+
+  app.get("/api/awarded-contracts", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) return res.status(401).json({ message: "Not authenticated" });
+      const contracts = await storage.getAwardedContracts(userId);
+      res.json(contracts);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch awarded contracts" });
+    }
+  });
+
+  app.get("/api/awarded-contracts/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const contract = await storage.getAwardedContract(id);
+      if (!contract) return res.status(404).json({ message: "Contract not found" });
+      // Ensure user owns it
+      if (contract.userId !== req.user?.claims?.sub) return res.status(403).json({ message: "Forbidden" });
+      res.json(contract);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch contract" });
+    }
+  });
+
+  app.post("/api/awarded-contracts", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) return res.status(401).json({ message: "Not authenticated" });
+      const contract = await storage.createAwardedContract({ ...req.body, userId });
+      res.status(201).json(contract);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to create contract" });
+    }
+  });
+
+  app.patch("/api/awarded-contracts/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const existing = await storage.getAwardedContract(id);
+      if (!existing) return res.status(404).json({ message: "Contract not found" });
+      if (existing.userId !== req.user?.claims?.sub) return res.status(403).json({ message: "Forbidden" });
+      const updated = await storage.updateAwardedContract(id, req.body);
+      res.json(updated);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update contract" });
+    }
+  });
+
+  app.delete("/api/awarded-contracts/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const existing = await storage.getAwardedContract(id);
+      if (!existing) return res.status(404).json({ message: "Contract not found" });
+      if (existing.userId !== req.user?.claims?.sub) return res.status(403).json({ message: "Forbidden" });
+      await storage.deleteAwardedContract(id);
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete contract" });
     }
   });
 

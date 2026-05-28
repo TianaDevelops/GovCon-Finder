@@ -125,11 +125,36 @@ export const insertOnboardingStepSchema = createInsertSchema(onboardingSteps).om
 export type OnboardingStep = typeof onboardingSteps.$inferSelect;
 export type InsertOnboardingStep = z.infer<typeof insertOnboardingStepSchema>;
 
+// Awarded Contracts (Post-Award management)
+export const awardedContracts = pgTable("awarded_contracts", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull(),
+  title: text("title").notNull(),
+  agency: text("agency").notNull(),
+  solicitationNumber: text("solicitation_number"),
+  naicsCode: text("naics_code"),
+  awardValue: integer("award_value"), // in dollars
+  awardDate: timestamp("award_date").defaultNow(),
+  startDate: timestamp("start_date"),
+  endDate: timestamp("end_date"),
+  status: text("status").default("active"), // active, completed, terminated
+  notes: text("notes"),
+  milestones: text("milestones").array(), // JSON strings of milestone objects
+  complianceItems: text("compliance_items").array(), // JSON strings of compliance objects
+  documents: text("documents").array(), // file URLs or references
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertAwardedContractSchema = createInsertSchema(awardedContracts).omit({ id: true, createdAt: true, updatedAt: true });
+export type AwardedContract = typeof awardedContracts.$inferSelect;
+export type InsertAwardedContract = z.infer<typeof insertAwardedContractSchema>;
+
 // User subscription status
 export const userSubscriptions = pgTable("user_subscriptions", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").notNull().unique(),
-  tier: text("tier").default("free"), // "free" or "premium"
+  tier: text("tier").default("free"), // "free", "premium", or "prime"
   stripeCustomerId: text("stripe_customer_id"),
   stripeSubscriptionId: text("stripe_subscription_id"),
   createdAt: timestamp("created_at").defaultNow(),
