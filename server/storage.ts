@@ -5,6 +5,12 @@ import {
   userSubscriptions,
   businessProfiles,
   awardedContracts,
+  contractDeliverables,
+  contractInvoices,
+  contractModifications,
+  contractCompliance,
+  contractTeam,
+  contractBudgets,
   type InsertOpportunity,
   type InsertSavedOpportunity,
   type Opportunity,
@@ -15,6 +21,18 @@ import {
   type InsertBusinessProfile,
   type AwardedContract,
   type InsertAwardedContract,
+  type ContractDeliverable,
+  type InsertContractDeliverable,
+  type ContractInvoice,
+  type InsertContractInvoice,
+  type ContractModification,
+  type InsertContractModification,
+  type ContractCompliance,
+  type InsertContractCompliance,
+  type ContractTeam,
+  type InsertContractTeam,
+  type ContractBudget,
+  type InsertContractBudget,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, ilike, or, and, desc, asc, count, sql } from "drizzle-orm";
@@ -368,6 +386,150 @@ export class DatabaseStorage implements IStorage {
 
   async deleteAwardedContract(id: number): Promise<void> {
     await db.delete(awardedContracts).where(eq(awardedContracts.id, id));
+  }
+
+  // --- Deliverables (CDRLs) ---
+  async getDeliverables(contractId: number): Promise<ContractDeliverable[]> {
+    return await db.select().from(contractDeliverables).where(eq(contractDeliverables.contractId, contractId)).orderBy(contractDeliverables.dueDate);
+  }
+
+  async getDeliverable(id: number): Promise<ContractDeliverable | undefined> {
+    const [d] = await db.select().from(contractDeliverables).where(eq(contractDeliverables.id, id));
+    return d;
+  }
+
+  async createDeliverable(data: InsertContractDeliverable): Promise<ContractDeliverable> {
+    const [d] = await db.insert(contractDeliverables).values(data).returning();
+    return d;
+  }
+
+  async updateDeliverable(id: number, data: Partial<InsertContractDeliverable>): Promise<ContractDeliverable | undefined> {
+    const [d] = await db.update(contractDeliverables).set(data).where(eq(contractDeliverables.id, id)).returning();
+    return d;
+  }
+
+  async deleteDeliverable(id: number): Promise<void> {
+    await db.delete(contractDeliverables).where(eq(contractDeliverables.id, id));
+  }
+
+  // --- Invoices ---
+  async getInvoices(contractId: number): Promise<ContractInvoice[]> {
+    return await db.select().from(contractInvoices).where(eq(contractInvoices.contractId, contractId)).orderBy(desc(contractInvoices.submittedDate));
+  }
+
+  async getInvoice(id: number): Promise<ContractInvoice | undefined> {
+    const [i] = await db.select().from(contractInvoices).where(eq(contractInvoices.id, id));
+    return i;
+  }
+
+  async createInvoice(data: InsertContractInvoice): Promise<ContractInvoice> {
+    const [i] = await db.insert(contractInvoices).values(data).returning();
+    return i;
+  }
+
+  async updateInvoice(id: number, data: Partial<InsertContractInvoice>): Promise<ContractInvoice | undefined> {
+    const [i] = await db.update(contractInvoices).set(data).where(eq(contractInvoices.id, id)).returning();
+    return i;
+  }
+
+  async deleteInvoice(id: number): Promise<void> {
+    await db.delete(contractInvoices).where(eq(contractInvoices.id, id));
+  }
+
+  // --- Modifications ---
+  async getModifications(contractId: number): Promise<ContractModification[]> {
+    return await db.select().from(contractModifications).where(eq(contractModifications.contractId, contractId)).orderBy(desc(contractModifications.createdAt));
+  }
+
+  async getModification(id: number): Promise<ContractModification | undefined> {
+    const [m] = await db.select().from(contractModifications).where(eq(contractModifications.id, id));
+    return m;
+  }
+
+  async createModification(data: InsertContractModification): Promise<ContractModification> {
+    const [m] = await db.insert(contractModifications).values(data).returning();
+    return m;
+  }
+
+  async updateModification(id: number, data: Partial<InsertContractModification>): Promise<ContractModification | undefined> {
+    const [m] = await db.update(contractModifications).set(data).where(eq(contractModifications.id, id)).returning();
+    return m;
+  }
+
+  async deleteModification(id: number): Promise<void> {
+    await db.delete(contractModifications).where(eq(contractModifications.id, id));
+  }
+
+  // --- Compliance ---
+  async getComplianceItems(contractId: number): Promise<ContractCompliance[]> {
+    return await db.select().from(contractCompliance).where(eq(contractCompliance.contractId, contractId)).orderBy(contractCompliance.dueDate);
+  }
+
+  async getComplianceItem(id: number): Promise<ContractCompliance | undefined> {
+    const [c] = await db.select().from(contractCompliance).where(eq(contractCompliance.id, id));
+    return c;
+  }
+
+  async createComplianceItem(data: InsertContractCompliance): Promise<ContractCompliance> {
+    const [c] = await db.insert(contractCompliance).values(data).returning();
+    return c;
+  }
+
+  async updateComplianceItem(id: number, data: Partial<InsertContractCompliance>): Promise<ContractCompliance | undefined> {
+    const [c] = await db.update(contractCompliance).set(data).where(eq(contractCompliance.id, id)).returning();
+    return c;
+  }
+
+  async deleteComplianceItem(id: number): Promise<void> {
+    await db.delete(contractCompliance).where(eq(contractCompliance.id, id));
+  }
+
+  // --- Team ---
+  async getTeamMembers(contractId: number): Promise<ContractTeam[]> {
+    return await db.select().from(contractTeam).where(eq(contractTeam.contractId, contractId)).orderBy(contractTeam.role);
+  }
+
+  async getTeamMember(id: number): Promise<ContractTeam | undefined> {
+    const [t] = await db.select().from(contractTeam).where(eq(contractTeam.id, id));
+    return t;
+  }
+
+  async createTeamMember(data: InsertContractTeam): Promise<ContractTeam> {
+    const [t] = await db.insert(contractTeam).values(data).returning();
+    return t;
+  }
+
+  async updateTeamMember(id: number, data: Partial<InsertContractTeam>): Promise<ContractTeam | undefined> {
+    const [t] = await db.update(contractTeam).set(data).where(eq(contractTeam.id, id)).returning();
+    return t;
+  }
+
+  async deleteTeamMember(id: number): Promise<void> {
+    await db.delete(contractTeam).where(eq(contractTeam.id, id));
+  }
+
+  // --- Budget ---
+  async getContractBudget(contractId: number): Promise<ContractBudget | undefined> {
+    const [b] = await db.select().from(contractBudgets).where(eq(contractBudgets.contractId, contractId));
+    return b;
+  }
+
+  async upsertContractBudget(contractId: number, data: InsertContractBudget): Promise<ContractBudget> {
+    const [existing] = await db.select().from(contractBudgets).where(eq(contractBudgets.contractId, contractId));
+    if (existing) {
+      const [updated] = await db.update(contractBudgets).set({ ...data, updatedAt: new Date() }).where(eq(contractBudgets.id, existing.id)).returning();
+      return updated;
+    } else {
+      const [created] = await db.insert(contractBudgets).values(data).returning();
+      return created;
+    }
+  }
+
+  async updateContractBudget(contractId: number, data: Partial<InsertContractBudget>): Promise<ContractBudget | undefined> {
+    const [existing] = await db.select().from(contractBudgets).where(eq(contractBudgets.contractId, contractId));
+    if (!existing) return undefined;
+    const [updated] = await db.update(contractBudgets).set({ ...data, updatedAt: new Date() }).where(eq(contractBudgets.id, existing.id)).returning();
+    return updated;
   }
 }
 

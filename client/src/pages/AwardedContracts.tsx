@@ -303,45 +303,47 @@ export default function AwardedContracts() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
               >
-                <Card className="hover:shadow-md transition-shadow">
-                  <CardContent className="p-5">
-                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          <h3 className="font-semibold text-foreground">{c.title}</h3>
-                          <Badge variant={c.status === "active" ? "default" : c.status === "completed" ? "secondary" : "destructive"}>
-                            {c.status}
-                          </Badge>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                          <span className="flex items-center gap-1"><Building2 className="w-3.5 h-3.5" /> {c.agency}</span>
-                          {c.solicitationNumber && <span className="flex items-center gap-1"><FileText className="w-3.5 h-3.5" /> {c.solicitationNumber}</span>}
-                          {c.naicsCode && <span>NAICS {c.naicsCode}</span>}
-                          {c.awardValue && <span className="flex items-center gap-1 font-medium text-foreground"><DollarSign className="w-3.5 h-3.5" />{c.awardValue.toLocaleString()}</span>}
-                        </div>
-                        {(c.startDate || c.endDate) && (
-                          <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
-                            <Calendar className="w-3.5 h-3.5" />
-                            {c.startDate ? new Date(c.startDate).toLocaleDateString() : "N/A"}
-                            {" — "}
-                            {c.endDate ? new Date(c.endDate).toLocaleDateString() : "N/A"}
+                <Link href={`/awarded/${c.id}`} className="block">
+                  <Card className="hover:shadow-md transition-shadow cursor-pointer">
+                    <CardContent className="p-5">
+                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-1">
+                            <h3 className="font-semibold text-foreground">{c.title}</h3>
+                            <Badge variant={c.status === "active" ? "default" : c.status === "completed" ? "secondary" : "destructive"}>
+                              {c.status}
+                            </Badge>
                           </div>
-                        )}
-                        {c.notes && (
-                          <p className="text-sm text-muted-foreground mt-2 line-clamp-2">{c.notes}</p>
-                        )}
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                            <span className="flex items-center gap-1"><Building2 className="w-3.5 h-3.5" /> {c.agency}</span>
+                            {c.solicitationNumber && <span className="flex items-center gap-1"><FileText className="w-3.5 h-3.5" /> {c.solicitationNumber}</span>}
+                            {c.naicsCode && <span>NAICS {c.naicsCode}</span>}
+                            {c.awardValue && <span className="flex items-center gap-1 font-medium text-foreground"><DollarSign className="w-3.5 h-3.5" />{c.awardValue.toLocaleString()}</span>}
+                          </div>
+                          {(c.startDate || c.endDate) && (
+                            <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
+                              <Calendar className="w-3.5 h-3.5" />
+                              {c.startDate ? new Date(c.startDate).toLocaleDateString() : "N/A"}
+                              {" — "}
+                              {c.endDate ? new Date(c.endDate).toLocaleDateString() : "N/A"}
+                            </div>
+                          )}
+                          {c.notes && (
+                            <p className="text-sm text-muted-foreground mt-2 line-clamp-2">{c.notes}</p>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Button variant="ghost" size="icon" onClick={(e) => { e.preventDefault(); openEdit(c); }} data-testid={`edit-contract-${c.id}`}>
+                            <Edit3 className="w-4 h-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={(e) => { e.preventDefault(); deleteMutation.mutate(c.id); }} data-testid={`delete-contract-${c.id}`}>
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1">
-                        <Button variant="ghost" size="icon" onClick={() => openEdit(c)} data-testid={`edit-contract-${c.id}`}>
-                          <Edit3 className="w-4 h-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => deleteMutation.mutate(c.id)} data-testid={`delete-contract-${c.id}`}>
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
+                    </CardContent>
+                  </Card>
+                </Link>
               </motion.div>
             ))}
           </AnimatePresence>

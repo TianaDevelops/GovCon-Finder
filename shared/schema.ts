@@ -150,6 +150,126 @@ export const insertAwardedContractSchema = createInsertSchema(awardedContracts).
 export type AwardedContract = typeof awardedContracts.$inferSelect;
 export type InsertAwardedContract = z.infer<typeof insertAwardedContractSchema>;
 
+// === CONTRACT DELIVERABLES (CDRLs) ===
+export const contractDeliverables = pgTable("contract_deliverables", {
+  id: serial("id").primaryKey(),
+  contractId: integer("contract_id").notNull(),
+  cdrlNumber: text("cdrl_number"), // e.g., "A001"
+  title: text("title").notNull(),
+  description: text("description"),
+  dueDate: timestamp("due_date"),
+  frequency: text("frequency"), // one_time, monthly, quarterly, event_triggered
+  status: text("status").default("pending"), // pending, submitted, accepted, overdue
+  submittedAt: timestamp("submitted_at"),
+  acceptedAt: timestamp("accepted_at"),
+  deliverableType: text("deliverable_type"), // report, data, software, inspection, material
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertContractDeliverableSchema = createInsertSchema(contractDeliverables).omit({ id: true, createdAt: true });
+export type ContractDeliverable = typeof contractDeliverables.$inferSelect;
+export type InsertContractDeliverable = z.infer<typeof insertContractDeliverableSchema>;
+
+// === CONTRACT INVOICES ===
+export const contractInvoices = pgTable("contract_invoices", {
+  id: serial("id").primaryKey(),
+  contractId: integer("contract_id").notNull(),
+  invoiceNumber: text("invoice_number").notNull(),
+  clins: text("clins").array(), // Contract Line Item Numbers
+  amount: integer("amount").notNull(), // in dollars
+  submittedDate: timestamp("submitted_date").defaultNow(),
+  paidDate: timestamp("paid_date"),
+  status: text("status").default("submitted"), // submitted, approved, paid, rejected
+  paymentMethod: text("payment_method"), // WAWF, IPP, direct
+  retainageAmount: integer("retainage_amount"), // in dollars
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertContractInvoiceSchema = createInsertSchema(contractInvoices).omit({ id: true, createdAt: true });
+export type ContractInvoice = typeof contractInvoices.$inferSelect;
+export type InsertContractInvoice = z.infer<typeof insertContractInvoiceSchema>;
+
+// === CONTRACT MODIFICATIONS ===
+export const contractModifications = pgTable("contract_modifications", {
+  id: serial("id").primaryKey(),
+  contractId: integer("contract_id").notNull(),
+  modNumber: text("mod_number").notNull(), // e.g., "P00001"
+  modType: text("mod_type").notNull(), // option_exercise, ceiling_increase, scope_change, schedule_change, termination
+  description: text("description").notNull(),
+  valueChange: integer("value_change").default(0), // positive or negative
+  effectiveDate: timestamp("effective_date"),
+  approvedDate: timestamp("approved_date"),
+  status: text("status").default("pending"), // pending, approved, executed
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertContractModificationSchema = createInsertSchema(contractModifications).omit({ id: true, createdAt: true });
+export type ContractModification = typeof contractModifications.$inferSelect;
+export type InsertContractModification = z.infer<typeof insertContractModificationSchema>;
+
+// === CONTRACT COMPLIANCE ===
+export const contractCompliance = pgTable("contract_compliance", {
+  id: serial("id").primaryKey(),
+  contractId: integer("contract_id").notNull(),
+  itemType: text("item_type").notNull(), // small_business_report, cpars, fisma, fedramp, sam_update, safety, eeo
+  title: text("title").notNull(),
+  description: text("description"),
+  dueDate: timestamp("due_date"),
+  frequency: text("frequency"), // one_time, monthly, quarterly, annual
+  status: text("status").default("pending"), // pending, in_progress, submitted, completed, overdue
+  completedAt: timestamp("completed_at"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertContractComplianceSchema = createInsertSchema(contractCompliance).omit({ id: true, createdAt: true });
+export type ContractCompliance = typeof contractCompliance.$inferSelect;
+export type InsertContractCompliance = z.infer<typeof insertContractComplianceSchema>;
+
+// === CONTRACT TEAM ===
+export const contractTeam = pgTable("contract_team", {
+  id: serial("id").primaryKey(),
+  contractId: integer("contract_id").notNull(),
+  name: text("name").notNull(),
+  role: text("role").notNull(), // PM, COR, technical_lead, subcontractor, key_personnel
+  email: text("email"),
+  phone: text("phone"),
+  clearanceLevel: text("clearance_level"), // None, Secret, Top Secret
+  laborCategory: text("labor_category"),
+  hourlyRate: integer("hourly_rate"), // in cents
+  isActive: boolean("is_active").default(true),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertContractTeamSchema = createInsertSchema(contractTeam).omit({ id: true, createdAt: true });
+export type ContractTeam = typeof contractTeam.$inferSelect;
+export type InsertContractTeam = z.infer<typeof insertContractTeamSchema>;
+
+// === CONTRACT BUDGET ===
+export const contractBudgets = pgTable("contract_budgets", {
+  id: serial("id").primaryKey(),
+  contractId: integer("contract_id").notNull().unique(),
+  totalBudget: integer("total_budget").notNull(), // in dollars
+  spentToDate: integer("spent_to_date").default(0), // in dollars
+  laborBudget: integer("labor_budget"),
+  laborSpent: integer("labor_spent").default(0),
+  materialBudget: integer("material_budget"),
+  materialSpent: integer("material_spent").default(0),
+  overheadBudget: integer("overhead_budget"),
+  overheadSpent: integer("overhead_spent").default(0),
+  feeBudget: integer("fee_budget"),
+  feeSpent: integer("fee_spent").default(0),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertContractBudgetSchema = createInsertSchema(contractBudgets).omit({ id: true, updatedAt: true });
+export type ContractBudget = typeof contractBudgets.$inferSelect;
+export type InsertContractBudget = z.infer<typeof insertContractBudgetSchema>;
+
 // User subscription status
 export const userSubscriptions = pgTable("user_subscriptions", {
   id: serial("id").primaryKey(),

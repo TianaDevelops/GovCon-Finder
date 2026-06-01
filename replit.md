@@ -10,7 +10,15 @@ Key features include:
 - Business profile with smart matching (NAICS codes, certifications, services, preferred agencies)
 - Save and track opportunities of interest
 - AI-powered contract summarization using OpenAI
-- Premium subscription tier with Stripe integration
+- **Prime tier ($99/mo)**: Full post-award contract management workspace
+  - Contract workspace with 6 tabs: Overview, Deliverables, Financials, Compliance, Team, Modifications
+  - CDRL (Contract Data Requirements) tracking with due dates, status, and overdue alerts
+  - Invoice tracking with payment status, retainage, and WAWF/IPP payment method support
+  - Budget burn rate dashboard with labor/material/overhead/fee breakdowns
+  - Compliance calendar (small business reports, CPARS, FISMA, FedRAMP, SAM updates)
+  - Contract team directory with labor categories, clearance levels, and hourly rates
+  - Modification log tracking option exercises, ceiling increases, scope changes
+- Premium subscription tier ($29/mo) with Stripe integration
 - Gamified onboarding checklist with progress tracking and milestones
 - Replit Auth for user authentication
 
@@ -38,7 +46,7 @@ Preferred communication style: Simple, everyday language.
 - **Database**: PostgreSQL via Drizzle ORM
 - **Schema Location**: `shared/schema.ts` with related models in `shared/models/`
 - **Migrations**: Drizzle Kit with push-based schema sync (`db:push` command)
-- **Tables**: opportunities, saved_opportunities, onboarding_steps, user_subscriptions, business_profiles, conversations, messages, sessions, users
+- **Tables**: opportunities, saved_opportunities, onboarding_steps, user_subscriptions, business_profiles, awarded_contracts, contract_deliverables, contract_invoices, contract_modifications, contract_compliance, contract_team, contract_budgets, conversations, messages, sessions, users
 
 ### Authentication
 - **Provider**: Replit Auth via OpenID Connect

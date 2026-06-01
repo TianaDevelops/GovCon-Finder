@@ -560,6 +560,241 @@ export async function registerRoutes(
     }
   });
 
+  // --- Helper: verify contract ownership ---
+  async function verifyContractOwnership(req: any, res: any, contractId: number): Promise<AwardedContract | null> {
+    const contract = await storage.getAwardedContract(contractId);
+    if (!contract) { res.status(404).json({ message: "Contract not found" }); return null; }
+    if (contract.userId !== req.user?.claims?.sub) { res.status(403).json({ message: "Forbidden" }); return null; }
+    return contract;
+  }
+
+  // --- Deliverables Routes ---
+  app.get("/api/awarded-contracts/:id/deliverables", isAuthenticated, async (req: any, res) => {
+    try {
+      const contractId = parseInt(req.params.id);
+      if (!await verifyContractOwnership(req, res, contractId)) return;
+      const items = await storage.getDeliverables(contractId);
+      res.json(items);
+    } catch (error) { res.status(500).json({ message: "Failed to fetch deliverables" }); }
+  });
+  app.post("/api/awarded-contracts/:id/deliverables", isAuthenticated, async (req: any, res) => {
+    try {
+      const contractId = parseInt(req.params.id);
+      if (!await verifyContractOwnership(req, res, contractId)) return;
+      const item = await storage.createDeliverable({ ...req.body, contractId });
+      res.status(201).json(item);
+    } catch (error) { res.status(500).json({ message: "Failed to create deliverable" }); }
+  });
+  app.patch("/api/deliverables/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const d = await storage.getDeliverable(id);
+      if (!d) return res.status(404).json({ message: "Not found" });
+      const contract = await storage.getAwardedContract(d.contractId);
+      if (!contract || contract.userId !== req.user?.claims?.sub) return res.status(403).json({ message: "Forbidden" });
+      const updated = await storage.updateDeliverable(id, req.body);
+      res.json(updated);
+    } catch (error) { res.status(500).json({ message: "Failed to update deliverable" }); }
+  });
+  app.delete("/api/deliverables/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const d = await storage.getDeliverable(id);
+      if (!d) return res.status(404).json({ message: "Not found" });
+      const contract = await storage.getAwardedContract(d.contractId);
+      if (!contract || contract.userId !== req.user?.claims?.sub) return res.status(403).json({ message: "Forbidden" });
+      await storage.deleteDeliverable(id);
+      res.status(204).send();
+    } catch (error) { res.status(500).json({ message: "Failed to delete deliverable" }); }
+  });
+
+  // --- Invoices Routes ---
+  app.get("/api/awarded-contracts/:id/invoices", isAuthenticated, async (req: any, res) => {
+    try {
+      const contractId = parseInt(req.params.id);
+      if (!await verifyContractOwnership(req, res, contractId)) return;
+      const items = await storage.getInvoices(contractId);
+      res.json(items);
+    } catch (error) { res.status(500).json({ message: "Failed to fetch invoices" }); }
+  });
+  app.post("/api/awarded-contracts/:id/invoices", isAuthenticated, async (req: any, res) => {
+    try {
+      const contractId = parseInt(req.params.id);
+      if (!await verifyContractOwnership(req, res, contractId)) return;
+      const item = await storage.createInvoice({ ...req.body, contractId });
+      res.status(201).json(item);
+    } catch (error) { res.status(500).json({ message: "Failed to create invoice" }); }
+  });
+  app.patch("/api/invoices/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const i = await storage.getInvoice(id);
+      if (!i) return res.status(404).json({ message: "Not found" });
+      const contract = await storage.getAwardedContract(i.contractId);
+      if (!contract || contract.userId !== req.user?.claims?.sub) return res.status(403).json({ message: "Forbidden" });
+      const updated = await storage.updateInvoice(id, req.body);
+      res.json(updated);
+    } catch (error) { res.status(500).json({ message: "Failed to update invoice" }); }
+  });
+  app.delete("/api/invoices/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const i = await storage.getInvoice(id);
+      if (!i) return res.status(404).json({ message: "Not found" });
+      const contract = await storage.getAwardedContract(i.contractId);
+      if (!contract || contract.userId !== req.user?.claims?.sub) return res.status(403).json({ message: "Forbidden" });
+      await storage.deleteInvoice(id);
+      res.status(204).send();
+    } catch (error) { res.status(500).json({ message: "Failed to delete invoice" }); }
+  });
+
+  // --- Modifications Routes ---
+  app.get("/api/awarded-contracts/:id/modifications", isAuthenticated, async (req: any, res) => {
+    try {
+      const contractId = parseInt(req.params.id);
+      if (!await verifyContractOwnership(req, res, contractId)) return;
+      const items = await storage.getModifications(contractId);
+      res.json(items);
+    } catch (error) { res.status(500).json({ message: "Failed to fetch modifications" }); }
+  });
+  app.post("/api/awarded-contracts/:id/modifications", isAuthenticated, async (req: any, res) => {
+    try {
+      const contractId = parseInt(req.params.id);
+      if (!await verifyContractOwnership(req, res, contractId)) return;
+      const item = await storage.createModification({ ...req.body, contractId });
+      res.status(201).json(item);
+    } catch (error) { res.status(500).json({ message: "Failed to create modification" }); }
+  });
+  app.patch("/api/modifications/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const m = await storage.getModification(id);
+      if (!m) return res.status(404).json({ message: "Not found" });
+      const contract = await storage.getAwardedContract(m.contractId);
+      if (!contract || contract.userId !== req.user?.claims?.sub) return res.status(403).json({ message: "Forbidden" });
+      const updated = await storage.updateModification(id, req.body);
+      res.json(updated);
+    } catch (error) { res.status(500).json({ message: "Failed to update modification" }); }
+  });
+  app.delete("/api/modifications/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const m = await storage.getModification(id);
+      if (!m) return res.status(404).json({ message: "Not found" });
+      const contract = await storage.getAwardedContract(m.contractId);
+      if (!contract || contract.userId !== req.user?.claims?.sub) return res.status(403).json({ message: "Forbidden" });
+      await storage.deleteModification(id);
+      res.status(204).send();
+    } catch (error) { res.status(500).json({ message: "Failed to delete modification" }); }
+  });
+
+  // --- Compliance Routes ---
+  app.get("/api/awarded-contracts/:id/compliance", isAuthenticated, async (req: any, res) => {
+    try {
+      const contractId = parseInt(req.params.id);
+      if (!await verifyContractOwnership(req, res, contractId)) return;
+      const items = await storage.getComplianceItems(contractId);
+      res.json(items);
+    } catch (error) { res.status(500).json({ message: "Failed to fetch compliance items" }); }
+  });
+  app.post("/api/awarded-contracts/:id/compliance", isAuthenticated, async (req: any, res) => {
+    try {
+      const contractId = parseInt(req.params.id);
+      if (!await verifyContractOwnership(req, res, contractId)) return;
+      const item = await storage.createComplianceItem({ ...req.body, contractId });
+      res.status(201).json(item);
+    } catch (error) { res.status(500).json({ message: "Failed to create compliance item" }); }
+  });
+  app.patch("/api/compliance/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const c = await storage.getComplianceItem(id);
+      if (!c) return res.status(404).json({ message: "Not found" });
+      const contract = await storage.getAwardedContract(c.contractId);
+      if (!contract || contract.userId !== req.user?.claims?.sub) return res.status(403).json({ message: "Forbidden" });
+      const updated = await storage.updateComplianceItem(id, req.body);
+      res.json(updated);
+    } catch (error) { res.status(500).json({ message: "Failed to update compliance item" }); }
+  });
+  app.delete("/api/compliance/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const c = await storage.getComplianceItem(id);
+      if (!c) return res.status(404).json({ message: "Not found" });
+      const contract = await storage.getAwardedContract(c.contractId);
+      if (!contract || contract.userId !== req.user?.claims?.sub) return res.status(403).json({ message: "Forbidden" });
+      await storage.deleteComplianceItem(id);
+      res.status(204).send();
+    } catch (error) { res.status(500).json({ message: "Failed to delete compliance item" }); }
+  });
+
+  // --- Team Routes ---
+  app.get("/api/awarded-contracts/:id/team", isAuthenticated, async (req: any, res) => {
+    try {
+      const contractId = parseInt(req.params.id);
+      if (!await verifyContractOwnership(req, res, contractId)) return;
+      const items = await storage.getTeamMembers(contractId);
+      res.json(items);
+    } catch (error) { res.status(500).json({ message: "Failed to fetch team members" }); }
+  });
+  app.post("/api/awarded-contracts/:id/team", isAuthenticated, async (req: any, res) => {
+    try {
+      const contractId = parseInt(req.params.id);
+      if (!await verifyContractOwnership(req, res, contractId)) return;
+      const item = await storage.createTeamMember({ ...req.body, contractId });
+      res.status(201).json(item);
+    } catch (error) { res.status(500).json({ message: "Failed to add team member" }); }
+  });
+  app.patch("/api/team/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const t = await storage.getTeamMember(id);
+      if (!t) return res.status(404).json({ message: "Not found" });
+      const contract = await storage.getAwardedContract(t.contractId);
+      if (!contract || contract.userId !== req.user?.claims?.sub) return res.status(403).json({ message: "Forbidden" });
+      const updated = await storage.updateTeamMember(id, req.body);
+      res.json(updated);
+    } catch (error) { res.status(500).json({ message: "Failed to update team member" }); }
+  });
+  app.delete("/api/team/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const t = await storage.getTeamMember(id);
+      if (!t) return res.status(404).json({ message: "Not found" });
+      const contract = await storage.getAwardedContract(t.contractId);
+      if (!contract || contract.userId !== req.user?.claims?.sub) return res.status(403).json({ message: "Forbidden" });
+      await storage.deleteTeamMember(id);
+      res.status(204).send();
+    } catch (error) { res.status(500).json({ message: "Failed to delete team member" }); }
+  });
+
+  // --- Budget Routes ---
+  app.get("/api/awarded-contracts/:id/budget", isAuthenticated, async (req: any, res) => {
+    try {
+      const contractId = parseInt(req.params.id);
+      if (!await verifyContractOwnership(req, res, contractId)) return;
+      const budget = await storage.getContractBudget(contractId);
+      if (!budget) return res.status(404).json({ message: "No budget set" });
+      res.json(budget);
+    } catch (error) { res.status(500).json({ message: "Failed to fetch budget" }); }
+  });
+  app.post("/api/awarded-contracts/:id/budget", isAuthenticated, async (req: any, res) => {
+    try {
+      const contractId = parseInt(req.params.id);
+      if (!await verifyContractOwnership(req, res, contractId)) return;
+      const budget = await storage.upsertContractBudget(contractId, { ...req.body, contractId });
+      res.status(201).json(budget);
+    } catch (error) { res.status(500).json({ message: "Failed to set budget" }); }
+  });
+  app.patch("/api/awarded-contracts/:id/budget", isAuthenticated, async (req: any, res) => {
+    try {
+      const contractId = parseInt(req.params.id);
+      if (!await verifyContractOwnership(req, res, contractId)) return;
+      const budget = await storage.updateContractBudget(contractId, req.body);
+      res.json(budget);
+    } catch (error) { res.status(500).json({ message: "Failed to update budget" }); }
+  });
+
   // --- Seed Data ---
   await seedDatabase();
 
